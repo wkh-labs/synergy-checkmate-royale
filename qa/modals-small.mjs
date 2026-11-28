@@ -1,0 +1,27 @@
+import { chromium } from 'playwright-core';
+const OUT = process.env.QA_OUT;
+const [w, h] = (process.env.VP ?? '1280x720').split('x').map(Number);
+const b = await chromium.launch();
+const page = await b.newPage({ viewport: { width: w, height: h } });
+const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+await page.goto('http://localhost:5178/');
+await page.waitForFunction(() => window.__SCR && window.__SCR.ctl.s.phase === 'live');
+const tag = `${w}x${h}`;
+const shot = async (n) => { await page.waitForTimeout(250); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };
+// populate a busy board
+await page.evaluate(() => { const { ctl, M, A } = window.__SCR; const s = ctl.s; for (const [k, t, c, r] of [['rook','blue',0,9],['peashooter','blue',3,7],['sunflower','blue',1,8],['wallnut','blue',6,8],['zombie','red',2,3],['conehead','red',5,4],['buckethead','red',6,2],['knight','red',1,1],['bishop','red',7,0]]) { const u = M.spawnUnit(s, k, t, c, r); } for (const t of s.tiles.slice(40,64)) t.fog = false; A.landWhale(s, 'whale', 4, 5, true); const o1 = M.spawnUnit(s,'otter','blue',0,6); const o2 = M.spawnUnit(s,'otter','blue',1,6); o1.partnerId=o2.id; o2.partnerId=o1.id; s.tetro.nextAt = s.time + 0.1; ctl.act(()=>{}); });
+await page.waitForTimeout(1500);
+await shot('board');
+await page.locator('[data-testid=open-manual]').click(); await shot('manual'); await page.locator('[data-testid=modal-close]').click();
+await page.evaluate(() => window.__SCR.profileStore.transact((d) => { d.rp = 400; d.gems = 1600; }));
+await page.locator('[data-testid=open-tech]').click(); await shot('tech'); await page.locator('[data-testid=modal-close]').click();
+await page.locator('[data-testid=open-gacha]').click(); await page.locator('[data-testid=pull-10]').click({ force: true }); await page.waitForTimeout(3800); await shot('gacha'); await page.locator('[data-testid=gacha-done]').click(); await page.locator('[data-testid=gtab-collection]').click(); await shot('collection'); await page.locator('[data-testid=modal-close]').click();
+await page.locator('[data-testid=open-store]').click(); await shot('store'); await page.locator('[data-testid=modal-close]').click();
+await page.locator('[data-testid=open-bp]').click(); await shot('bp'); await page.locator('[data-testid=modal-close]').click();
+await page.evaluate(() => { const s = window.__SCR.ctl.s; s.poker.hand = [{id:1,rank:10,suit:'H'},{id:2,rank:11,suit:'H'},{id:3,rank:12,suit:'H'},{id:4,rank:13,suit:'H'},{id:5,rank:14,suit:'H'}]; window.__SCR.ctl.act(()=>{}); });
+if (await page.locator('[data-testid=rtab-poker]').count()) await page.locator('[data-testid=rtab-poker]').click();
+await page.locator('[data-testid=score-hand]').click(); await page.waitForTimeout(1500); await shot('poker');
+await page.evaluate(() => { window.__SCR.ctl.s.towers.red.hp = 0; }); await page.waitForTimeout(2300); await shot('review');
+const ov = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
+console.log(tag, 'scroll', ov, 'errors', errs);
+await b.close();

@@ -1,0 +1,26 @@
+{
+  "name": "synergy-checkmate-royale",
+  "private": true,
+  "version": "9.4.0-rc2",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "qa": "node qa/run-qa.mjs",
+    "qa:sim": "esbuild qa/sim-smoke.ts --bundle --platform=node --outfile=node_modules/.cache/smoke.cjs --log-level=warning && node node_modules/.cache/smoke.cjs"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "playwright-core": "1.63.0",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
+  }
+}

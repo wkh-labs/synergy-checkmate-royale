@@ -1,0 +1,67 @@
+/* ==========================================================================
+   SYNERGYCHECKERS CORP. DESIGN SYSTEM — "CONTROLLED UGLINESS" v9.4
+   Every surface in the product resolves to these tokens. Do not freelance.
+   ========================================================================== */
+:root {
+  /* Corporate palette */
+  --teal: #007A87;          /* Hospital Waiting Room Teal — headers & chrome */
+  --teal-dk: #005A64;
+  --teal-lt: #3FA3AD;
+  --beige: #EAE6DC;         /* Filing-Cabinet Beige — canvas & panels */
+  --beige-dk: #D9D3C3;
+  --beige-dkr: #C7BFAB;
+  --beige-lt: #F5F2EA;
+  --magenta: #B8296B;       /* Excel Chart Magenta — enemy telemetry & alerts */
+  --magenta-dk: #8A1C4F;
+  --mustard: #E0A800;       /* OSHA Caution Mustard — warnings, pity, gold */
+  --mustard-dk: #A87E00;
+  --navy: #14284B;          /* Corporate Navy — ALL borders & hard shadows */
+  --navy-lt: #2C4573;
+  --red: #C0141E;
+  --green: #2F9E44;
+  --ok-green: #2ECC40;
+
+  /* Board */
+  --sq-light: #EEEED2;
+  --sq-dark: #769656;
+  --fog: #C0C0C0;
+  --ocean: #2A8CC4;
+
+  /* Lines & shadows */
+  --border: 2px solid var(--navy);
+  --shadow: 4px 4px 0px rgba(20, 40, 75, 0.35);
+  --shadow-sm: 2px 2px 0px rgba(20, 40, 75, 0.35);
+  --shadow-in: inset 2px 2px 0 rgba(20, 40, 75, 0.18);
+
+  /* Cursed typography */
+  --font-ui: Arial, "Segoe UI", Helvetica, sans-serif;
+  --font-num: "Times New Roman", Times, "Liberation Serif", serif;
+  --font-legal: "Comic Sans MS", "Comic Sans", "Comic Neue", "Chalkboard SE", cursive;
+
+  /* Web 2.0 gloss */
+  --gloss: linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.18) 49%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.06) 100%);
+
+  /* Layout (overridden in compact mode) */
+  --top-h: 84px;
+  --bottom-h: 152px;
+  --footer-h: 22px;
+  --left-w: 300px;
+  --right-w: 360px;
+  --gap: 6px;
+  --tile: 64px;
+}
+
+.compact {
+  --top-h: 76px;
+  --bottom-h: 132px;
+  --footer-h: 20px;
+  --left-w: 262px;
+  --right-w: 300px;
+  --gap: 5px;
+}
+.tiny {
+  --top-h: 72px;
+  --bottom-h: 124px;
+  --left-w: 244px;
+  --right-w: 284px;
+}
