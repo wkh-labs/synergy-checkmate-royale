@@ -4,7 +4,6 @@ import { CardArt, ElixirIcon, GemIcon } from '../../art/Misc';
 import { CARD_DEFS, effectiveCost } from '../../content/cards';
 import { claimDaily, claimHourly, claimPerMinute, claimPerSecond, dailyState, hourlyRemaining, minuteIndex, secondIndex } from '../../meta/economy';
 import { DAILY_REWARDS, HOURLY_GEMS, PER_MINUTE_GEMS, PER_SECOND } from '../../content/monetization';
-import { grantPokerCard } from '../../sim/actions';
 import type { CardId } from '../../sim/types';
 import { audio } from '../../audio/audio';
 import { DOUBLE_ELIXIR_AT } from '../../sim/core';
@@ -26,24 +25,24 @@ function DeckCard({ id, i, selected, cost, elixir, live, onClick }: { id: CardId
 }
 
 export function DeckBar() {
-  const { s, ui } = useGame();
-  const next = s.queue[0];
+  const { s, ui, me } = useGame();
+  const next = me.queue[0];
   const live = s.phase === 'live';
-  const elixir = s.elixir;
+  const elixir = me.elixir;
   const whole = Math.floor(elixir + 1e-9);
-  const hoarding = s.audit.hoardTimer > 0;
+  const hoarding = me.audit.hoardTimer > 0;
   const dbl = s.duration - s.time <= DOUBLE_ELIXIR_AT && live;
   return (
     <div className="deck-wrap" data-testid="deck">
       <div className="deck-row">
-        {s.hand.map((id, i) => (
-          <DeckCard key={i + id} id={id} i={i} selected={ui.selectedCard === i} cost={effectiveCost(id, s.mods)} elixir={elixir} live={live}
+        {me.hand.map((id, i) => (
+          <DeckCard key={i + id} id={id} i={i} selected={ui.selectedCard === i} cost={effectiveCost(id, me.mods)} elixir={elixir} live={live}
             onClick={() => { audio.play('click'); ui.selectCard(ui.selectedCard === i ? null : i); }} />
         ))}
         <div className="next-card">
           <span className="lbl">NEXT</span>
           {next && <div className="nc-art"><CardArt id={next} /></div>}
-          {next && <span className="nc-cost num">{effectiveCost(next, s.mods)}</span>}
+          {next && <span className="nc-cost num">{effectiveCost(next, me.mods)}</span>}
         </div>
       </div>
       <div className={`elixir ${dbl ? 'dbl' : ''} ${hoarding ? 'hoard' : ''}`} data-testid="elixir">
@@ -52,7 +51,7 @@ export function DeckBar() {
         <div className="ex-bar">
           <div className="ex-fill" style={{ width: `${(elixir / 10) * 100}%` }} />
           {Array.from({ length: 9 }, (_, i) => <i key={i} style={{ left: `${(i + 1) * 10}%` }} />)}
-          {hoarding && <span className="ex-audit legal">⚠ Hoarding detected: <span className="num">{s.audit.hoardTimer.toFixed(1)}</span>/<span className="num">{s.mods.auditDelay}</span>s until IRS audit</span>}
+          {hoarding && <span className="ex-audit legal">⚠ Hoarding detected: <span className="num">{me.audit.hoardTimer.toFixed(1)}</span>/<span className="num">{me.mods.auditDelay}</span>s until IRS audit</span>}
           {dbl && !hoarding && <span className="ex-dbl">DOUBLE ELIXIR ×2</span>}
         </div>
         <span className="ex-max num">/10</span>
@@ -62,7 +61,7 @@ export function DeckBar() {
 }
 
 export function RewardStrip() {
-  const { ctl, profile, ui } = useGame();
+  const { profile, ui } = useGame();
   const now = useNow(200);
   const sec = secondIndex(now), min = minuteIndex(now);
   const secReady = profile.perSecondLast < sec;
@@ -88,7 +87,7 @@ export function RewardStrip() {
           <div className="rw-t">PER-MINUTE</div>
           <div className="rw-v"><GemIcon size={14} /><span className="num">+{PER_MINUTE_GEMS}</span> + 🂡</div>
           <div className="rw-sub num">{minReady ? 'READY' : fmtDur(minLeft)}</div>
-          <Btn className="xs teal" disabled={!minReady} onClick={() => claim(() => claimPerMinute(), () => ctl.act((s) => grantPokerCard(s)))} testid="claim-minute" sound={null}>CLAIM</Btn>
+          <Btn className="xs teal" disabled={!minReady} onClick={() => claim(() => claimPerMinute(), () => void ui.run('grantPokerCard'))} testid="claim-minute" sound={null}>CLAIM</Btn>
         </div>
         <div className={`rw ${hourLeft === 0 ? 'ready' : ''}`}>
           <div className="rw-t">HOURLY</div>

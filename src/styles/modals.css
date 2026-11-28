@@ -223,3 +223,36 @@
 .man-pager { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; border-top: 1px dashed var(--navy); padding-top: 8px; }
 .tldr { font-size: 16px; background: var(--mustard); border: var(--border); padding: 8px 12px; margin-bottom: 10px; box-shadow: var(--shadow-sm); }
 mark { background: var(--mustard); color: var(--navy); }
+
+/* ======================================================= online lobby */
+.online { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.online .field { gap: 10px; }
+.online .field > span { width: 120px; flex: none; }
+.online .field .input { flex: 1; height: 30px; font-size: 14px; }
+.ol-tabs { margin: 0 -12px; }
+.ol-form { display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+.ol-form p { margin: 0; }
+.t-blue { color: var(--teal-dk); }
+.t-red { color: var(--magenta); }
+.code-input { letter-spacing: .35em; text-transform: uppercase; font-size: 22px !important; }
+.ol-error { border: var(--border); background: #FBE0EA; padding: 6px 10px; color: var(--magenta-dk); }
+.ol-room { display: flex; flex-direction: column; gap: 10px; border: var(--border); background: #fff; padding: 10px 12px; box-shadow: var(--shadow-sm); }
+.ol-code-row { display: flex; align-items: center; gap: 12px; }
+.ol-code-row .lbl { font: 900 10px var(--font-ui); letter-spacing: .12em; color: var(--teal-dk); }
+.ol-code { font-size: 40px; line-height: 1; letter-spacing: .18em; color: var(--navy); }
+.ol-status { margin-left: auto; display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.ol-status .dot, .net-chip .dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--navy); background: var(--mustard); display: inline-block; }
+.dot.connected { background: var(--ok-green); animation: greenPulse 1.4s infinite; }
+.dot.disconnected, .dot.error, .dot.closed { background: var(--red); }
+.ol-detail { font-size: 12px; min-height: 16px; }
+.ol-roster { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: stretch; }
+.ol-seat { display: flex; flex-direction: column; gap: 3px; padding: 8px; border: var(--border); color: #fff; font-size: 14px; }
+.ol-seat.blue { background: var(--gloss), var(--teal); }
+.ol-seat.red { background: var(--gloss), var(--magenta); }
+.ol-seat.empty { background: repeating-linear-gradient(45deg, var(--beige) 0 8px, var(--beige-dk) 8px 16px); color: var(--navy); animation: zonePulse 1.4s infinite; }
+.seat-tag { font: 900 10px var(--font-ui); letter-spacing: .1em; opacity: .9; }
+.ol-vs { align-self: center; font: 900 italic 22px Impact, var(--font-ui); color: var(--navy); }
+.ol-start { align-self: center; min-width: 280px; }
+.ol-wait { align-self: center; font-weight: 700; color: var(--teal-dk); }
+.ol-fine, .ol-how { font-size: 11px; }
+.ol-how { border-top: 1px dashed var(--navy); padding-top: 8px; }

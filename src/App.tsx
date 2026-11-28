@@ -15,15 +15,13 @@ import { ManualModal } from './ui/modals/ManualModal';
 import { TechTreeModal } from './ui/modals/TechTreeModal';
 import { GachaModal } from './ui/modals/GachaModal';
 import { BattlePassModal, StoreModal } from './ui/modals/StoreModal';
+import { OnlineModal, NetBanner } from './ui/modals/OnlineModal';
 import { POPUP_ADS } from './content/monetization';
 import { UNIT_DEFS } from './content/units';
 import { CARD_DEFS } from './content/cards';
 import { idx, unitAt } from './sim/core';
 import { legalMoves } from './sim/chess';
-import {
-  bribeAgent, cheatEnPassant, cheatTaxFraud, cheatWhale, clickReveal, fishResult, grantElixir, playCard, playerChessMove,
-  tetroDrop, tetroRotate, tetroShift, toggleFlag,
-} from './sim/actions';
+import type { ActionResult } from './sim/actions';
 import type { Unit } from './sim/types';
 
 const CHEATS = ['STOCKFISH', 'BONGCLOUD', 'TAXFRAUD', 'WHALE', 'ENPASSANT'];
@@ -46,6 +44,8 @@ export default function App() {
   useSyncExternalStore(ctl.subscribe, ctl.getVersion);
   const profile = useSyncExternalStore(profileStore.subscribe, profileStore.get);
   const s = ctl.s;
+  const team = ctl.team;
+  const me = s.players[team];
   const vp = useViewport();
 
   const [selectedCard, setSelectedCard] = useState<number | null>(null);
@@ -79,6 +79,7 @@ export default function App() {
     const unlock = () => { audio.unlocked = true; audio.ensure(); };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
+    // Closing/refreshing the tab is treated as a dropped connection (rejoinable), not a resignation.
     const flush = () => profileStore.flush();
     window.addEventListener('beforeunload', flush);
     const tset = timers.current;
@@ -105,8 +106,8 @@ export default function App() {
     }
   }, [ctl]);
 
-  // pause bookkeeping --------------------------------------------------------
-  useEffect(() => { ctl.setPaused('modal', modal !== null && modal !== 'review'); }, [modal, ctl]);
+  // pause bookkeeping (ignored by the controller during online matches) ----------
+  useEffect(() => { ctl.setPaused('modal', modal !== null && modal !== 'review' && modal !== 'online'); }, [modal, ctl]);
   useEffect(() => { ctl.setPaused('fishing', fishing); }, [fishing, ctl]);
   useEffect(() => { ctl.setPaused('ad', fakeAd !== null); }, [fakeAd, ctl]);
   useEffect(() => { ctl.setPaused('bsod', bsod); }, [bsod, ctl]);
@@ -120,12 +121,20 @@ export default function App() {
     return id;
   }, [later, dismissToast]);
 
+  /** Dispatch for the local player (local or over the network); toasts failures. */
+  const run = useCallback((name: string, ...args: unknown[]): Promise<ActionResult> => {
+    return ctl.dispatch(name, ...args).then((r) => {
+      if (!r.ok) { toast(r.reason, 'warn'); audio.play('deny'); }
+      return r;
+    });
+  }, [ctl, toast]);
+
   // sim → UI events ----------------------------------------------------------
   useEffect(() => ctl.onUi((e) => {
     switch (e.type) {
       case 'stamp': {
         const id = seq.current++;
-        setStamps((st) => [...st.slice(-2), { id, text: e.text, color: e.color }]);
+        setStamps((st) => [...st.slice(-2), { id, text: e.team && e.team !== ctl.team && ctl.s.mode === 'pvp' ? `THEIR ${e.text}` : e.text, color: e.color }]);
         later(() => setStamps((st) => st.filter((x) => x.id !== id)), 1700);
         break;
       }
@@ -143,11 +152,20 @@ export default function App() {
     if (dailyState(profileStore.get()).claimable) later(() => toast('Your Daily Login Reward is ready. Day 1 = 1,600 Gems = one 10-pull. Coincidence? Legally, yes.', 'legal'), 1200);
   }, []); // eslint-disable-line
 
-  // satirical popup ads ---------------------------------------------------------
+  // close the online lobby automatically once an online match begins
+  const prevMode = useRef(s.mode);
+  useEffect(() => {
+    if (prevMode.current !== s.mode || (s.mode === 'pvp' && s.phase === 'countdown' && s.tick < 3)) {
+      if (s.mode === 'pvp') { setModal((m) => (m === 'online' || m === 'review' ? null : m)); setSelectedCard(null); setSelectedUnit(null); }
+    }
+    prevMode.current = s.mode;
+  }, [s.mode, s.seed, s.phase, s.tick]);
+
+  // satirical popup ads (solo only — nobody needs ads mid-duel) -------------------
   useEffect(() => {
     const period = profile.adsRemoved ? 22000 : 70000;
     const id = window.setInterval(() => {
-      if (ctl.paused) return;
+      if (ctl.paused || ctl.inOnlineMatch) return;
       setAds((a) => (a.length >= (profile.adsRemoved ? 3 : 1) ? a : [...a, { id: seq.current++, ad: POPUP_ADS[Math.floor(Math.random() * POPUP_ADS.length)] }]));
     }, period);
     return () => clearInterval(id);
@@ -155,8 +173,8 @@ export default function App() {
 
   // selection helpers -------------------------------------------------------------
   const selectCard = useCallback((i: number | null) => { setSelectedCard(i); if (i !== null) setSelectedUnit(null); }, []);
-  const selectedCardId = selectedCard !== null ? s.hand[selectedCard] ?? null : null;
-  useEffect(() => { if (selectedUnit !== null && !s.units.some((u) => u.id === selectedUnit && u.hp > 0 && u.team === 'blue')) setSelectedUnit(null); });
+  const selectedCardId = selectedCard !== null ? me.hand[selectedCard] ?? null : null;
+  useEffect(() => { if (selectedUnit !== null && !s.units.some((u) => u.id === selectedUnit && u.hp > 0 && u.team === team)) setSelectedUnit(null); });
 
   const openFishing = useCallback(() => setFishing(true), []);
   const lastAd = useRef(0);
@@ -193,40 +211,39 @@ export default function App() {
   const onTile = useCallback((c: number, r: number, button: 'left' | 'right') => {
     const st = ctl.s;
     if (st.phase !== 'live' || ctl.paused) return;
+    if (ctl.role === 'guest' && !ctl.room?.connected) return;
     const t = st.tiles[idx(c, r)];
+    const mine = st.players[ctl.team];
     if (button === 'right') {
       if (selectedCard !== null) { setSelectedCard(null); return; }
-      if (t.fog) { const res = ctl.act((x) => toggleFlag(x, c, r)); if (!res.ok) { toast(res.reason, 'warn'); audio.play('deny'); } return; }
+      if (t.fog) { void run('toggleFlag', c, r); return; }
       setSelectedUnit(null);
       return;
     }
     if (selectedCard !== null) {
-      const res = ctl.act((x) => playCard(x, selectedCard, c, r));
-      if (res.ok) setSelectedCard(null); else { toast(res.reason, 'warn'); audio.play('deny'); }
+      const id = mine.hand[selectedCard];
+      setSelectedCard(null);
+      void run('playCard', selectedCard, c, r, id).then((res) => { if (!res.ok) setSelectedCard((cur) => cur ?? selectedCard); });
       return;
     }
     const u = unitAt(st, c, r);
     if (selectedUnit !== null) {
       const su = st.units.find((x) => x.id === selectedUnit);
-      if (su && legalMoves(st, su).some((m) => m.c === c && m.r === r)) {
-        const res = ctl.act((x) => playerChessMove(x, su.id, c, r));
-        if (!res.ok) { toast(res.reason, 'warn'); audio.play('deny'); }
-        return;
-      }
+      if (su && legalMoves(st, su).some((m) => m.c === c && m.r === r)) { void run('playerChessMove', su.id, c, r).then((res) => { if (res.ok) setSelectedUnit((cur) => (cur === su.id ? null : cur)); }); return; }
     }
-    if (u && u.team === 'blue' && (UNIT_DEFS[u.kind].chess || u.promoted)) {
+    if (u && u.team === ctl.team && (UNIT_DEFS[u.kind].chess || u.promoted)) {
       setSelectedUnit((cur) => (cur === u.id ? null : u.id));
       audio.play('click');
       return;
     }
     setSelectedUnit(null);
-    if (u && u.kind === 'irs') { const res = ctl.act((x) => bribeAgent(x, u.id)); if (!res.ok) toast(res.reason, 'warn'); else toast('Bribe accepted. This never happened.', 'legal'); return; }
-    if (t.fog && !t.flagged) { const res = ctl.act((x) => clickReveal(x, c, r)); if (!res.ok) { toast(res.reason, 'warn'); audio.play('deny'); } return; }
+    if (u && u.kind === 'irs' && mine.audit.agentId === u.id) { void run('bribeAgent', u.id).then((res) => { if (res.ok) toast('Bribe accepted. This never happened.', 'legal'); }); return; }
+    if (t.fog && !t.flag) { void run('clickReveal', c, r); return; }
     if (t.kind === 'ocean' && !u) {
-      if (st.fishingCd > 0) { toast(`Fishing license cooling down (${Math.ceil(st.fishingCd)}s).`, 'warn'); return; }
+      if (mine.fishingCd > 0) { toast(`Fishing license cooling down (${Math.ceil(mine.fishingCd)}s).`, 'warn'); return; }
       openFishing();
     }
-  }, [ctl, selectedCard, selectedUnit, toast, openFishing]);
+  }, [ctl, selectedCard, selectedUnit, toast, openFishing, run]);
 
   const onHoverUnit = useCallback((u: Unit | null) => {
     setHovered((h) => (u ? (h?.id === u.id ? h : { kind: 'unit', id: u.id }) : h === null ? h : null));
@@ -243,14 +260,17 @@ export default function App() {
         if (modal) return; // modal handles its own Escape
         if (selectedCard !== null) { setSelectedCard(null); return; }
         if (selectedUnit !== null) { setSelectedUnit(null); return; }
+        if (ctl.inOnlineMatch) { toast('Online matches cannot be paused. The other associate is still billing.', 'legal'); return; }
         ctl.setPaused('manual', !ctl.pauses.has('manual'));
         return;
       }
       if (modal) return;
-      if (e.key === 'ArrowLeft') { ctl.act((x) => tetroShift(x, -1)); e.preventDefault(); return; }
-      if (e.key === 'ArrowRight') { ctl.act((x) => tetroShift(x, 1)); e.preventDefault(); return; }
-      if (e.key === 'ArrowUp') { ctl.act((x) => tetroRotate(x)); e.preventDefault(); return; }
-      if (e.key === 'ArrowDown') { ctl.act((x) => tetroDrop(x)); e.preventDefault(); return; }
+      // arrow keys follow the screen: the flipped Red view mirrors left/right
+      const lr = ctl.team === 'red' ? -1 : 1;
+      if (e.key === 'ArrowLeft') { void ctl.dispatch('tetroShift', -lr); e.preventDefault(); return; }
+      if (e.key === 'ArrowRight') { void ctl.dispatch('tetroShift', lr); e.preventDefault(); return; }
+      if (e.key === 'ArrowUp') { void ctl.dispatch('tetroRotate'); e.preventDefault(); return; }
+      if (e.key === 'ArrowDown') { void ctl.dispatch('tetroDrop'); e.preventDefault(); return; }
       if (/^[1-4]$/.test(e.key)) { const i = Number(e.key) - 1; selectCard(selectedCard === i ? null : i); audio.play('click'); return; }
       if (/^[a-zA-Z]$/.test(e.key)) {
         buf.current = (buf.current + e.key.toUpperCase()).slice(-12);
@@ -261,34 +281,33 @@ export default function App() {
         if (code === 'STOCKFISH' || code === 'BONGCLOUD') {
           setStockfish((v) => { toast(v ? 'Stockfish Enterprise uninstalled. Licence refund: 0.' : `Stockfish Enterprise v17.4 (BETA) activated via ${code}. Per-seat licence assigned.`, 'good'); return !v; });
         } else if (code === 'TAXFRAUD') {
-          ctl.act((x) => cheatTaxFraud(x));
-          setFbi(true);
-          later(() => setFbi(false), 3400);
+          void run('cheatTaxFraud').then((r) => { if (r.ok) { setFbi(true); later(() => setFbi(false), 3400); } });
         } else if (code === 'WHALE') {
-          const res = ctl.act((x) => cheatWhale(x));
-          if (!res.ok) toast(res.reason, 'warn'); else toast('A complimentary Blue Whale has been air-dropped. Deep sonar engaged.', 'good');
+          void run('cheatWhale').then((r) => { if (r.ok) toast('A complimentary Blue Whale has been air-dropped. Deep sonar engaged.', 'good'); });
         } else if (code === 'ENPASSANT') {
-          ctl.act((x) => cheatEnPassant(x));
-          toast('Google En Passant — Holy Hell! (+2 Elixir)', 'good', { title: 'NEW RESPONSE JUST DROPPED' });
+          void run('cheatEnPassant').then((r) => { if (r.ok) toast('Google En Passant — Holy Hell! (+2 Elixir)', 'good', { title: 'NEW RESPONSE JUST DROPPED' }); });
         }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ctl, modal, fishing, bsod, selectedCard, selectedUnit, selectCard, toast, later]);
+  }, [ctl, modal, fishing, bsod, selectedCard, selectedUnit, selectCard, toast, later, run]);
 
   const ui: UiApi = useMemo(() => ({
     openModal: (m) => { audio.play('click'); setModal(m); },
     toast, dismissToast, selectCard, selectedCard, selectedCardId, selectedUnit,
-    openFishing, openFakeAd, compact: vp.compact, stockfish, ceoMode, onUptimeClick, onCopyrightClick, hovered,
-  }), [toast, dismissToast, selectCard, selectedCard, selectedCardId, selectedUnit, openFishing, openFakeAd, vp.compact, stockfish, ceoMode, onUptimeClick, onCopyrightClick, hovered]);
+    openFishing, openFakeAd, compact: vp.compact, stockfish, ceoMode, onUptimeClick, onCopyrightClick, hovered, run,
+  }), [toast, dismissToast, selectCard, selectedCard, selectedCardId, selectedUnit, openFishing, openFakeAd, vp.compact, stockfish, ceoMode, onUptimeClick, onCopyrightClick, hovered, run]);
 
   const cosmetics = { sunglasses: ceoMode, hat: profile.cosmetics.ceoHat, tie: profile.cosmetics.goldenTie, lanyard: profile.cosmetics.lanyard, monocle: profile.cosmetics.monocle };
   const rootCls = ['app', vp.compact ? 'compact' : '', vp.tiny ? 'tiny' : '', profile.settings.reducedMotion ? 'reduced' : '', ceoMode ? 'ceo' : ''].join(' ');
   const closeModal = () => setModal(null);
+  const localResult = ctl.localResult;
+  const canRematch = ctl.role !== 'guest';
+  const doRematch = () => { ctl.rematch(); setModal(null); setSelectedCard(null); setSelectedUnit(null); toast(ctl.role === 'host' ? 'Online rematch provisioned. Both associates have been re-onboarded.' : 'New fiscal quarter provisioned. Previous match archived.', 'info'); };
 
   return (
-    <GameCtx.Provider value={{ ctl, s, profile, ui }}>
+    <GameCtx.Provider value={{ ctl, s, profile, ui, team, me }}>
       <div className={rootCls} onContextMenu={(e) => e.preventDefault()}>
         <TopBar />
         <main className="main">
@@ -298,6 +317,8 @@ export default function App() {
         </main>
         <BottomBar />
         <Footer />
+
+        <NetBanner />
 
         {selectedCardId && CARD_DEFS[selectedCardId].target === 'none' && (
           <div className="cast-hint">Click anywhere on the board to cast <b>{CARD_DEFS[selectedCardId].name}</b> · Right-click to cancel</div>
@@ -342,16 +363,24 @@ export default function App() {
         {modal === 'bp' && <BattlePassModal onClose={closeModal} />}
         {modal === 'settings' && <SettingsModal onClose={closeModal} onReset={() => setModal('reset')} />}
         {modal === 'reset' && <ResetModal onClose={closeModal} />}
-        {modal === 'review' && s.result && <ReviewModal s={s} matchNo={ctl.matchNo} onClose={closeModal} onRematch={() => { ctl.rematch(); setModal(null); setSelectedCard(null); setSelectedUnit(null); toast('New fiscal quarter provisioned. Previous match archived.', 'info'); }} />}
-        {modal === null && s.phase === 'ended' && (
-          <div className="ended-bar"><span>Match archived: <b>{s.result?.toUpperCase()}</b></span><Btn className="teal" onClick={() => setModal('review')}>View Performance Review</Btn><Btn className="magenta" onClick={() => { ctl.rematch(); setSelectedCard(null); }} testid="quick-rematch">REMATCH</Btn></div>
+        {modal === 'online' && <OnlineModal onClose={closeModal} />}
+        {modal === 'review' && localResult && (
+          <ReviewModal s={s} team={team} result={localResult} matchNo={ctl.matchNo} onClose={closeModal}
+            onRematch={canRematch ? doRematch : null} rematchLabel={ctl.role === 'host' ? 'ONLINE REMATCH (Same Room)' : undefined} />
         )}
-        {fishing && <FishingModal onDone={(caught) => { setFishing(false); ctl.act((x) => fishResult(x, caught)); }} />}
+        {modal === null && s.phase === 'ended' && localResult && (
+          <div className="ended-bar">
+            <span>Match archived: <b>{localResult.toUpperCase()}</b></span>
+            <Btn className="teal" onClick={() => setModal('review')}>View Performance Review</Btn>
+            {canRematch ? <Btn className="magenta" onClick={doRematch} testid="quick-rematch">REMATCH</Btn> : <span className="legal">Waiting for host rematch…</span>}
+          </div>
+        )}
+        {fishing && <FishingModal onDone={(caught) => { setFishing(false); void run('fishResult', caught); }} />}
         {fakeAd && <FakeAdModal onDone={(done) => {
           const reason = fakeAd;
           setFakeAd(null);
           if (!done) return;
-          if (reason === 'elixir') { lastAd.current = Date.now(); ctl.act((x) => grantElixir(x, 3, 'Fake ad watched')); toast('+3 Elixir. Thank you for watching. Your attention has been monetized.', 'good'); }
+          if (reason === 'elixir') { lastAd.current = Date.now(); void run('grantElixir', 3, 'Fake ad watched').then((r) => { if (r.ok) toast('+3 Elixir. Thank you for watching. Your attention has been monetized.', 'good'); }); }
           else { const r = claimHourly(true); toast(r.ok ? r.msg : r.reason, r.ok ? 'good' : 'warn'); if (r.ok) audio.play('cash'); }
         }} />}
         {bsod && <Bsod />}

@@ -37,7 +37,8 @@ export interface Tile {
   kind: TileKind;
   fog: boolean;
   mine: boolean;
-  flagged: boolean;
+  /** Red Flag owner (flags are team-owned traps) */
+  flag: Team | null;
   number: number;
   blockHp: number;
   blockColor: string;
@@ -178,8 +179,6 @@ export interface StockState {
   price: number;
   open: number;
   history: number[];
-  holdings: number;
-  costBasis: number;
   nextDir: number; // insider trading forecast (-1, 0, 1)
   preRoll: number; // pre-rolled gaussian for next tick (enables honest insider forecasts)
   pendingShock: number;
@@ -201,6 +200,8 @@ export interface TetroState {
   active: boolean;
   nextAt: number;
   warnAt: number;
+  /** player allowed to steer this piece (alternates in PvP) */
+  owner: Team;
 }
 
 export interface FrogState {
@@ -256,14 +257,14 @@ export interface LogEntry { id: number; t: number; text: string; tone: 'info' | 
 export type OutEvent =
   | { type: 'sfx'; name: string; vol?: number }
   | { type: 'shake'; power: number; x: number; y: number }
-  | { type: 'stamp'; text: string; color: string }
+  | { type: 'stamp'; text: string; color: string; team?: Team }
   | { type: 'courtroom' }
-  | { type: 'poker'; result: PokerResult }
-  | { type: 'gems'; amount: number; reason: string }
-  | { type: 'rp'; amount: number }
-  | { type: 'bpxp'; amount: number }
-  | { type: 'toast'; text: string; tone: LogEntry['tone'] }
-  | { type: 'end'; result: 'victory' | 'defeat' | 'draw' }
+  | { type: 'poker'; result: PokerResult; team: Team }
+  | { type: 'gems'; amount: number; reason: string; team: Team }
+  | { type: 'rp'; amount: number; team: Team }
+  | { type: 'bpxp'; amount: number; team: Team }
+  | { type: 'toast'; text: string; tone: LogEntry['tone']; team?: Team }
+  | { type: 'end'; winner: Team | null }
   | { type: 'tetris' }
   | { type: 'whalefall' };
 
@@ -300,7 +301,36 @@ export interface Modifiers {
 
 export type Phase = 'countdown' | 'live' | 'ended';
 
+export interface Holding { shares: number; costBasis: number }
+
+/** Everything that belongs to one side of the table. */
+export interface PlayerState {
+  team: Team;
+  controller: 'human' | 'ai';
+  name: string;
+  elixir: number;
+  hand: CardId[]; // 4
+  queue: CardId[]; // queue[0] is "next"
+  poker: PokerState;
+  jokers: (Joker['id'] | null)[];
+  frog: FrogState;
+  audit: AuditState;
+  objectionCd: number;
+  fishingCd: number;
+  emoteCd: number;
+  emote: { text: string; at: number } | null;
+  mods: Modifiers;
+  loadout: { equipped: GachaId[]; ascension: Partial<Record<GachaId, number>> };
+  stats: MatchStats;
+  holdings: Record<Ticker, Holding>;
+  bailoutUsed: boolean;
+  offshoreCycles: number;
+}
+
+export type MatchMode = 'solo' | 'pvp';
+
 export interface MatchState {
+  mode: MatchMode;
   seed: number;
   rng: number;
   tick: number;
@@ -308,44 +338,30 @@ export interface MatchState {
   phase: Phase;
   countdown: number;
   duration: number;
-  result: 'victory' | 'defeat' | 'draw' | null;
+  /** winner team; null while running; 'draw' on ties */
+  winner: Team | 'draw' | null;
   freeze: number; // objection freeze seconds
   tiles: Tile[];
   units: Unit[];
   projectiles: Projectile[];
   fx: Fx[];
   towers: { blue: TowerState; red: TowerState };
-  elixir: number;
-  elixirRegenAcc: number;
-  hand: CardId[]; // 4
-  queue: CardId[]; // remainder; queue[0] is "next"
-  poker: PokerState;
-  jokers: (Joker['id'] | null)[];
+  players: Record<Team, PlayerState>;
   market: MarketState;
   tetro: TetroState;
-  frog: FrogState;
   weather: WeatherKind;
   weatherNext: number;
-  audit: AuditState;
-  objectionCd: number;
-  fishingCd: number;
   waveIndex: number;
   nextWaveAt: number;
   spawnQueue: { kind: UnitKind; team: Team; at: number; jailed?: number }[];
-  redEmote: { text: string; at: number } | null;
-  blueEmote: { text: string; at: number } | null;
-  emoteCd: number;
-  bailoutUsed: boolean;
-  mods: Modifiers;
-  loadout: { equipped: GachaId[]; ascension: Partial<Record<GachaId, number>> };
-  stats: MatchStats;
   log: LogEntry[];
   outbox: OutEvent[];
   nextId: number;
   openingName: string;
-  offshoreCycles: number;
   overtimeAt: number;
   postTime: number;
   reinforceAt: number;
   lastDrownLog: number;
 }
+
+export const other = (t: Team): Team => (t === 'blue' ? 'red' : 'blue');

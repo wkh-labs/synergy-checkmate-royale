@@ -5,7 +5,7 @@ import { useGame } from '../context';
 import { resetProgress, setSetting } from '../../meta/economy';
 import { profileStore } from '../../meta/profile';
 import { audio } from '../../audio/audio';
-import type { MatchState } from '../../sim/types';
+import type { MatchState, Team } from '../../sim/types';
 import { POPUP_ADS } from '../../content/monetization';
 
 // --------------------------------------------------------------------------- settings
@@ -101,32 +101,34 @@ export function ResetModal({ onClose }: { onClose: () => void }) {
 }
 
 // --------------------------------------------------------------------------- performance review
-export function ReviewModal({ s, matchNo, onClose, onRematch }: { s: MatchState; matchNo: number; onClose: () => void; onRematch: () => void }) {
-  const st = s.stats;
-  const r = s.result!;
+export function ReviewModal({ s, team, result, matchNo, onClose, onRematch, rematchLabel }: { s: MatchState; team: Team; result: 'victory' | 'defeat' | 'draw'; matchNo: number; onClose: () => void; onRematch: (() => void) | null; rematchLabel?: string }) {
+  const st = s.players[team].stats;
+  const r = result;
+  const foe: Team = team === 'blue' ? 'red' : 'blue';
+  const opp = s.mode === 'pvp' ? s.players[foe].name : 'Red King';
   const kpi = Math.round(st.kills * 3 + st.captures * 6 + st.damageToTower / 40 + st.tetrisClears * 25 + st.handsScored * 4 - st.minesExploded * 6 - st.unitsLost * 2 - st.frogNeglect * 0.5 - st.audits * 10 + (r === 'victory' ? 60 : 0));
   const grade = kpi >= 220 ? 'EXCEEDS EXPECTATIONS' : kpi >= 120 ? 'MEETS EXPECTATIONS' : kpi >= 40 ? 'NEEDS IMPROVEMENT' : 'PERFORMANCE IMPROVEMENT PLAN';
   const comments = r === 'victory'
-    ? ['Demonstrated aggressive synergy. Peer feedback: "terrifying".', 'Red King successfully decommissioned ahead of schedule.', 'Recommended for promotion to a role with the same pay.']
+    ? ['Demonstrated aggressive synergy. Peer feedback: "terrifying".', `${opp} successfully decommissioned ahead of schedule.`, 'Recommended for promotion to a role with the same pay.']
     : r === 'defeat'
       ? ['This catastrophic operational failure has been recorded as a learning opportunity.', 'Your King Tower has been successfully decommissioned.', 'Please schedule a 1:1 with the frog.']
       : ['Outcome: inconclusive. Mediation scheduled for Q5.', 'Both Kings remain employed. Budget unchanged.'];
   const rows: [string, string | number][] = [
     ['Units deployed', st.deployed], ['Elixir spent', st.elixirSpent.toFixed(1)], ['Chess captures', st.captures], ['Enemies decommissioned', st.kills],
-    ['Damage to Red King', st.damageToTower], ['Tiles revealed', st.tilesRevealed], ['Mines exploded (unplanned)', st.minesExploded], ['Mines defused', st.minesDefused],
+    [`Damage to ${s.mode === 'pvp' ? 'enemy King' : 'Red King'}`, st.damageToTower], ['Tiles revealed', st.tilesRevealed], ['Mines exploded (unplanned)', st.minesExploded], ['Mines defused', st.minesDefused],
     ['Red Flag detonations', st.flagsDetonated], ['Hands scored / best', `${st.handsScored} / ${st.bestHand}`], ['Tetris line clears', st.tetrisClears], ['Fish caught', st.fishCaught],
     ['Whale Falls', st.whaleFalls], ['IRS audits / seized', `${st.audits} / ${st.elixirSeized.toFixed(1)}⚗`], ['Objections raised', st.objections], ['Sunflower strikes', st.strikes],
     ['Stock trades / P&L', `${st.stockTrades} / ${st.stockProfit >= 0 ? '+' : ''}${st.stockProfit.toFixed(2)}⚗`], ['Frog neglect', `${st.frogNeglect.toFixed(0)}s`], ['Employees lost', st.unitsLost], ['Composite KPI', kpi],
   ];
   return (
     <Modal title={`Quarterly Performance Review — Match #${matchNo}`} pill="(CONFIDENTIAL)" onClose={onClose} testid="review-modal" width={720}
-      footer={<Btn className="teal lg" onClick={onRematch} testid="rematch-btn">REMATCH (New Fiscal Quarter)</Btn>}>
+      footer={onRematch ? <Btn className="teal lg" onClick={onRematch} testid="rematch-btn">{rematchLabel ?? 'REMATCH (New Fiscal Quarter)'}</Btn> : <span className="legal">Waiting for the host to schedule a rematch…</span>}>
       <div className={`review ${r}`}>
         <div className="rv-head">
           <div className={`rv-stamp ${r}`}>{r === 'victory' ? 'VICTORY' : r === 'defeat' ? 'DEFEAT' : 'DRAW'}</div>
           <div>
             <div className="rv-grade">Rating: <b>{grade}</b></div>
-            <div className="rv-sub">Red King <b className="num">{Math.ceil(s.towers.red.hp)}</b> HP · Blue King <b className="num">{Math.ceil(s.towers.blue.hp)}</b> HP · Rewards: <b className="num">{r === 'victory' ? '+500' : r === 'defeat' ? '+100' : '+250'}</b> Gems, <b className="num">{r === 'victory' ? '+50' : r === 'defeat' ? '+15' : '+30'}</b> RP</div>
+            <div className="rv-sub">{s.mode === 'pvp' ? `${s.players.blue.name} vs ${s.players.red.name} · ` : ''}Red King <b className="num">{Math.ceil(s.towers.red.hp)}</b> HP · Blue King <b className="num">{Math.ceil(s.towers.blue.hp)}</b> HP · Rewards: <b className="num">{r === 'victory' ? '+500' : r === 'defeat' ? '+100' : '+250'}</b> Gems, <b className="num">{r === 'victory' ? '+50' : r === 'defeat' ? '+15' : '+30'}</b> RP</div>
           </div>
         </div>
         <table className="kpi"><tbody>

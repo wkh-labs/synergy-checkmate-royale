@@ -3,24 +3,25 @@ import { useGame } from '../context';
 import { Board, type Cosmetics } from './Board';
 import { Btn } from '../common';
 import { useStockfishSuggestion, bestChessMove } from './StockfishArrows';
-import { tetroDrop, tetroRotate, tetroShift } from '../../sim/actions';
 import { COLS, ROWS, sq } from '../../sim/core';
 import { UNIT_DEFS } from '../../content/units';
-import type { MatchState, Unit } from '../../sim/types';
+import type { MatchState, Team, Unit } from '../../sim/types';
 
-function evalOf(s: MatchState): { v: number; text: string } {
-  if (s.audit.active) return { v: -3, text: 'TAX AUDIT' };
-  if (s.frog.crying) return { v: -10, text: '-87.2' };
+function evalOf(s: MatchState, team: Team): { v: number; text: string } {
+  const me = s.players[team];
+  const foe: Team = team === 'blue' ? 'red' : 'blue';
+  if (me.audit.active) return { v: -3, text: 'TAX AUDIT' };
+  if (me.frog.crying) return { v: -10, text: '-87.2' };
   let mat = 0;
-  for (const u of s.units) mat += (u.team === 'blue' ? 1 : -1) * UNIT_DEFS[u.kind].value;
-  const towers = (s.towers.blue.hp - s.towers.red.hp) / 250;
-  const v = Math.max(-9.9, Math.min(9.9, mat * 0.3 + towers + (s.poker.multTtl > 0 ? s.poker.multiplier * 0.3 : 0)));
-  if (s.towers.red.hp < 300) return { v: 10, text: 'M3' };
+  for (const u of s.units) mat += (u.team === team ? 1 : -1) * UNIT_DEFS[u.kind].value;
+  const towers = (s.towers[team].hp - s.towers[foe].hp) / 250;
+  const v = Math.max(-9.9, Math.min(9.9, mat * 0.3 + towers + (me.poker.multTtl > 0 ? me.poker.multiplier * 0.3 : 0)));
+  if (s.towers[foe].hp < 300) return { v: 10, text: 'M3' };
   return { v, text: (v >= 0 ? '+' : '') + v.toFixed(1) };
 }
 
-function EvalBar({ s }: { s: MatchState }) {
-  const e = evalOf(s);
+function EvalBar({ s, team }: { s: MatchState; team: Team }) {
+  const e = evalOf(s, team);
   const whitePct = 50 + (Math.max(-10, Math.min(10, e.v)) / 10) * 48;
   return (
     <div className="evalbar" data-testid="evalbar" title="Stockfish Enterprise evaluation (blue perspective)">
@@ -31,12 +32,12 @@ function EvalBar({ s }: { s: MatchState }) {
   );
 }
 
-function StockfishPanel({ s }: { s: MatchState }) {
-  const sug = useStockfishSuggestion(s);
-  const b = bestChessMove(s);
+function StockfishPanel({ s, team }: { s: MatchState; team: Team }) {
+  const sug = useStockfishSuggestion(s, team);
+  const b = bestChessMove(s, team);
   const depth = 20 + (s.tick % 17);
   const nodes = (s.tick * 133337) % 99999999;
-  const blues = s.units.filter((u) => u.team === 'blue').slice(0, 3);
+  const blues = s.units.filter((u) => u.team === team).slice(0, 3);
   const pv = [
     b ? `${b.name === 'P' ? '' : b.name}${sq(b.c, b.r)}` : 'Kh1',
     'Whale!?', 'O-O-O (Quantum)', sug?.kind === 'mine' ? `${sug.san}` : 'Nxf7', 'BRAINZ↓', 'Sunflower strike', 'Bxh7+!!', 'Frog=Q',
@@ -66,30 +67,31 @@ function StockfishPanel({ s }: { s: MatchState }) {
 }
 
 function BoardHud() {
-  const { ctl, s } = useGame();
+  const { s, me, team, ui } = useGame();
   const t = s.tetro;
+  const steering = t.owner === team;
   const incoming = !t.active && t.nextAt - s.time <= 5 && s.phase === 'live';
   return (
     <div className="board-hud" data-testid="board-hud">
-      <div className={`hud-chip ${s.poker.multTtl > 0 ? 'on mag' : ''}`}>
-        DMG MULT <b className="num">×{(s.poker.multTtl > 0 ? s.poker.multiplier : 1).toFixed(2)}</b>
-        {s.poker.multTtl > 0 && <span className="num"> {s.poker.multTtl.toFixed(1)}s</span>}
-        {s.poker.pending && <span className="legal"> (audit pending)</span>}
+      <div className={`hud-chip ${me.poker.multTtl > 0 ? 'on mag' : ''}`}>
+        DMG MULT <b className="num">×{(me.poker.multTtl > 0 ? me.poker.multiplier : 1).toFixed(2)}</b>
+        {me.poker.multTtl > 0 && <span className="num"> {me.poker.multTtl.toFixed(1)}s</span>}
+        {me.poker.pending && <span className="legal"> (audit pending)</span>}
       </div>
-      <div className={`hud-chip ${s.audit.active ? 'on red' : ''}`}>{s.audit.active ? 'IRS AUDIT IN PROGRESS' : 'IRS: no open audits'}</div>
+      <div className={`hud-chip ${me.audit.active ? 'on red' : ''}`}>{me.audit.active ? 'IRS AUDIT IN PROGRESS' : 'IRS: no open audits'}</div>
       <div className={`hud-chip tetro ${t.active ? 'on teal' : incoming ? 'on mustard' : ''}`} data-testid="tetro-hud">
-        {t.active ? <>TETROMINO "{t.name}"</> : incoming ? <>TETROMINO IN <b className="num">{Math.ceil(t.nextAt - s.time)}</b>s</> : <>Next block <b className="num">{Math.max(0, Math.ceil(t.nextAt - s.time))}</b>s</>}
-        <Btn className="xs" disabled={!t.active} onClick={() => ctl.act((x) => tetroShift(x, -1))} testid="tetro-left" sound={null}>◄</Btn>
-        <Btn className="xs" disabled={!t.active} onClick={() => ctl.act((x) => tetroRotate(x))} testid="tetro-rot" sound={null}>⟳</Btn>
-        <Btn className="xs" disabled={!t.active} onClick={() => ctl.act((x) => tetroShift(x, 1))} testid="tetro-right" sound={null}>►</Btn>
-        <Btn className="xs" disabled={!t.active} onClick={() => ctl.act((x) => tetroDrop(x))} testid="tetro-drop" sound={null}>▼</Btn>
+        {t.active ? <>TETROMINO "{t.name}"{s.mode === 'pvp' && <span className="legal">{steering ? ' (you steer)' : ' (their turn)'}</span>}</> : incoming ? <>TETROMINO IN <b className="num">{Math.ceil(t.nextAt - s.time)}</b>s</> : <>Next block <b className="num">{Math.max(0, Math.ceil(t.nextAt - s.time))}</b>s</>}
+        <Btn className="xs" disabled={!t.active || !steering} onClick={() => void ui.run('tetroShift', team === 'red' ? 1 : -1)} testid="tetro-left" sound={null}>◄</Btn>
+        <Btn className="xs" disabled={!t.active || !steering} onClick={() => void ui.run('tetroRotate')} testid="tetro-rot" sound={null}>⟳</Btn>
+        <Btn className="xs" disabled={!t.active || !steering} onClick={() => void ui.run('tetroShift', team === 'red' ? -1 : 1)} testid="tetro-right" sound={null}>►</Btn>
+        <Btn className="xs" disabled={!t.active || !steering} onClick={() => void ui.run('tetroDrop')} testid="tetro-drop" sound={null}>▼</Btn>
       </div>
     </div>
   );
 }
 
 export function CenterStage({ onTile, onHoverUnit, cosmetics, shake }: { onTile: (c: number, r: number, b: 'left' | 'right') => void; onHoverUnit: (u: Unit | null) => void; cosmetics: Cosmetics; shake: { key: number; power: number; x: number; y: number } }) {
-  const { s, ui, ctl } = useGame();
+  const { s, ui, ctl, team } = useGame();
   const ref = useRef<HTMLDivElement>(null);
   const [tile, setTile] = useState(60);
   useLayoutEffect(() => {
@@ -110,11 +112,11 @@ export function CenterStage({ onTile, onHoverUnit, cosmetics, shake }: { onTile:
     <section className="center" ref={ref} data-testid="center">
       <BoardHud />
       <div className="stage-row">
-        {ui.stockfish && <EvalBar s={s} />}
-        <Board s={s} tile={tile} selectedCard={selected} selectedUnit={ui.selectedUnit}
+        {ui.stockfish && <EvalBar s={s} team={team} />}
+        <Board s={s} tile={tile} team={team} selectedCard={selected} selectedUnit={ui.selectedUnit}
           onTile={onTile} onHoverUnit={onHoverUnit} cosmetics={cosmetics} stockfish={ui.stockfish}
           shakeKey={shake.key} shakePower={shake.power} shakeOrigin={{ x: shake.x, y: shake.y }} />
-        {ui.stockfish && <StockfishPanel s={s} />}
+        {ui.stockfish && <StockfishPanel s={s} team={team} />}
       </div>
       {ctl.pauses.has('manual') && (
         <div className="pause-ov" data-testid="pause-overlay">

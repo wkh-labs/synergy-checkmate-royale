@@ -74,8 +74,6 @@
 .king-emote { animation: kingBounce .35s ease-in-out 6 alternate; transform-origin: 100px 150px; }
 @keyframes kingBounce { to { transform: translateY(-8px) rotate(3deg); } }
 .emote-bubble { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 3px 9px; background: #fff; border: var(--border); border-radius: 12px; font: 900 12px var(--font-ui); box-shadow: var(--shadow-sm); z-index: 25; animation: toastIn .2s; }
-.emote-bubble.blue { top: -30px; }
-.emote-bubble.red { bottom: -30px; color: var(--magenta); }
 
 /* ======================================================= units */
 .unit { position: absolute; left: 0; top: 0; z-index: 8; pointer-events: none; transition: transform .1s linear; will-change: transform; }
@@ -224,3 +222,22 @@
 .sf-pv-in { position: absolute; white-space: nowrap; animation: ticker 18s linear infinite; padding-top: 2px; font-size: 12px; }
 @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .sf-fine { font-size: 9.5px; }
+
+/* ======================================================= flipped (Red) perspective
+   The board rotates 180° so each player's King sits at the bottom; everything that
+   must stay upright counter-rotates with the independent `rotate` property, which
+   composes with existing transform animations. */
+.board.flipped { transform: rotate(180deg); }
+.board.flipped .tile > *, .board.flipped .unit-inner, .board.flipped .tower > *, .board.flipped .fx,
+.board.flipped .ov > *, .board.flipped .preview-reason { rotate: 180deg; }
+.board.flipped .ov.countdown .cd-card { rotate: 180deg; }
+.unit-inner { position: absolute; inset: 0; }
+.unit.foe .team-chip { display: block; }
+.flag.foe { filter: drop-shadow(0 0 2px rgba(224,168,0,.9)); }
+.tower-name { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 900 10px var(--font-ui); padding: 0 5px; border: 1.5px solid var(--navy); z-index: 3; }
+.tower.red .tower-name { bottom: -10px; }
+.tower.blue .tower-name { top: -10px; }
+.tower-name.mine { background: var(--teal); color: #fff; }
+.tower-name.foe { background: var(--magenta); color: #fff; }
+.emote-bubble.mine { top: -30px; }
+.emote-bubble.foe { bottom: -30px; color: var(--magenta); }

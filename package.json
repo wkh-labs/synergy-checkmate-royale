@@ -12,6 +12,7 @@
     "qa:sim": "esbuild qa/sim-smoke.ts --bundle --platform=node --outfile=node_modules/.cache/smoke.cjs --log-level=warning && node node_modules/.cache/smoke.cjs"
   },
   "dependencies": {
+    "peerjs": "^1.5.5",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },

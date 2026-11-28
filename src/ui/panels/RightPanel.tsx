@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGame } from '../context';
 import { Btn, Panel } from '../common';
 import { SuitGlyph, suitColor, CardArt } from '../../art/Misc';
 import { UnitArt } from '../../art/UnitArt';
-import { buyJoker, scoreHand, sellJoker, togglePokerSelect } from '../../sim/actions';
 import { cardChips, evaluate, rankLabel } from '../../sim/poker';
 import { JOKERS, JOKER_IDS } from '../../content/world';
 import { UNIT_DEFS } from '../../content/units';
@@ -58,10 +57,10 @@ function PokerReveal({ result, onDone }: { result: PokerResult; onDone: () => vo
 }
 
 export function PokerPanel() {
-  const { ctl, s, ui } = useGame();
-  const p = s.poker;
+  const { ctl, s, ui, me, team } = useGame();
+  const p = me.poker;
   const [reveal, setReveal] = useState<PokerResult | null>(null);
-  useEffect(() => ctl.onUi((e) => { if (e.type === 'poker') setReveal(e.result); }), [ctl]);
+  useEffect(() => ctl.onUi((e) => { if (e.type === 'poker' && e.team === team) setReveal(e.result); }), [ctl, team]);
   const sel = p.selected.length ? p.hand.filter((c) => p.selected.includes(c.id)) : p.hand;
   const preview = sel.length ? evaluate(sel) : null;
   return (
@@ -70,7 +69,7 @@ export function PokerPanel() {
       <div className="hand">
         {Array.from({ length: 5 }, (_, i) => {
           const c = p.hand[i];
-          return c ? <PokerCard key={c.id} card={c} selected={p.selected.includes(c.id)} onClick={() => ctl.act((x) => togglePokerSelect(x, c.id))} />
+          return c ? <PokerCard key={c.id} card={c} selected={p.selected.includes(c.id)} onClick={() => void ui.run('togglePokerSelect', c.id)} />
             : <div key={'e' + i} className="pcard empty"><span className="legal">draw on capture / mine clear</span></div>;
         })}
       </div>
@@ -79,7 +78,7 @@ export function PokerPanel() {
           {preview ? <><b>{preview.name}</b> <span className="num">{preview.chips}</span>×<span className="num">{preview.mult}</span>{p.selected.length ? ' (selected)' : ' (all)'}</> : <span className="legal">No cards. Capture pieces or clear tiles.</span>}
         </div>
         <Btn className="magenta" disabled={!p.hand.length || !!p.pending || s.phase !== 'live'} testid="score-hand"
-          onClick={() => { const r = ctl.act((x) => scoreHand(x)); if (!r.ok) ui.toast(r.reason, 'warn'); }}>SCORE HAND</Btn>
+          onClick={() => void ui.run('scoreHand')}>SCORE HAND</Btn>
       </div>
       {reveal && <PokerReveal result={reveal} onDone={() => setReveal(null)} />}
     </Panel>
@@ -104,17 +103,17 @@ function JokerArt({ id }: { id: keyof typeof JOKERS }) {
 }
 
 export function JokersPanel() {
-  const { ctl, s, ui } = useGame();
+  const { s, ui, me } = useGame();
   return (
     <Panel title="Joker Slots" pill="(v9.4-legacy)" pillTone="teal" className="jokers" testid="jokers">
       <div className="joker-slots">
-        {s.jokers.map((j, i) => (
+        {me.jokers.map((j, i) => (
           <div key={i} className={`jslot ${j ? 'full' : ''}`}>
             {j ? (
               <>
                 <div className="jart"><JokerArt id={j} /></div>
                 <div className="jname">{JOKERS[j].name}</div>
-                <Btn className="xs" onClick={() => ctl.act((x) => sellJoker(x, i))}>LAY OFF +2</Btn>
+                <Btn className="xs" onClick={() => void ui.run('sellJoker', i)}>LAY OFF +2</Btn>
               </>
             ) : <span className="legal">Slot {i + 1}: vacant (hiring freeze)</span>}
           </div>
@@ -122,13 +121,13 @@ export function JokersPanel() {
       </div>
       <div className="joker-shop">
         {JOKER_IDS.map((id) => {
-          const owned = s.jokers.includes(id);
+          const owned = me.jokers.includes(id);
           const d = JOKERS[id];
           return (
             <div key={id} className={`jshop ${owned ? 'owned' : ''}`} title={d.fine}>
               <div className="jsn"><b>{d.name}</b><span className="legal">{d.desc}</span></div>
-              <Btn className={`xs mustard ${s.elixir < d.cost ? 'unaffordable' : ''}`} disabled={owned || !s.jokers.includes(null) || s.phase !== 'live'} testid={`joker-${id}`}
-                onClick={() => { const r = ctl.act((x) => buyJoker(x, id)); if (!r.ok) ui.toast(r.reason, 'warn'); }}>
+              <Btn className={`xs mustard ${me.elixir < d.cost ? 'unaffordable' : ''}`} disabled={owned || !me.jokers.includes(null) || s.phase !== 'live'} testid={`joker-${id}`}
+                onClick={() => void ui.run('buyJoker', id)}>
                 {owned ? 'HIRED' : <>HIRE <span className="num">{d.cost}</span>⚗</>}
               </Btn>
             </div>
@@ -140,7 +139,7 @@ export function JokersPanel() {
 }
 
 export function TelemetryPanel() {
-  const { s, ui } = useGame();
+  const { s, ui, me, team } = useGame();
   const h = ui.hovered;
   const u = h?.kind === 'unit' ? s.units.find((x) => x.id === h.id) : null;
   const cardId = ui.selectedCardId;
@@ -149,16 +148,16 @@ export function TelemetryPanel() {
     const d = UNIT_DEFS[u.kind];
     body = (
       <div className="tele">
-        <div className="tele-art"><UnitArt kind={u.kind} team={u.team} promoted={u.promoted} /></div>
+        <div className="tele-art"><UnitArt kind={u.kind} team={u.team} promoted={u.promoted && d.chess === 'P'} /></div>
         <div className="tele-info">
-          <div className={`tele-name ${u.team}`}>{u.promoted && d.chess === 'P' ? 'Queen (promoted)' : d.name}</div>
+          <div className={`tele-name ${u.team === team ? 'ally' : 'foe'}`}>{u.promoted && d.chess === 'P' ? 'Queen (promoted)' : d.name}</div>
           <div className="tele-title legal">{d.title}</div>
           <table className="kv"><tbody>
-            <tr><td>Team</td><td className={u.team}>{u.team === 'blue' ? 'SynergyCheckers (You)' : 'Hostile Org'}</td></tr>
+            <tr><td>Team</td><td className={u.team === team ? 'ally' : 'foe'}>{u.team === team ? 'SynergyCheckers (You)' : s.mode === 'pvp' ? `${s.players[u.team].name} (Opponent)` : 'Hostile Org'}</td></tr>
             <tr><td>HP</td><td className="num">{Math.ceil(u.hp)} / {u.maxHp}</td></tr>
             {d.capturePower && <tr><td>Capture Power</td><td className="num">{d.capturePower}</td></tr>}
             {d.atk && <tr><td>Attack</td><td className="num">{d.atk} / {d.atkCd}s</td></tr>}
-            {(d.chess || u.promoted) && u.team === 'blue' && <tr><td>Move CD</td><td className="num">{u.moveCd.toFixed(1)}s</td></tr>}
+            {(d.chess || u.promoted) && u.team === team && <tr><td>Move CD</td><td className="num">{u.moveCd.toFixed(1)}s</td></tr>}
             <tr><td>Status</td><td>{[u.status.jailed > 0 && 'JAILED', u.status.strike > 0 && 'ON STRIKE', u.status.drowning && 'DROWNING', u.status.bereaved && 'BEREAVED', u.status.shield > 0 && 'SHIELDED'].filter(Boolean).join(', ') || 'Nominal'}</td></tr>
           </tbody></table>
         </div>
@@ -170,7 +169,7 @@ export function TelemetryPanel() {
       <div className="tele">
         <div className="tele-art"><CardArt id={cardId} /></div>
         <div className="tele-info">
-          <div className="tele-name blue">{d.name} <span className="num">({effectiveCost(cardId, s.mods)}⚗)</span></div>
+          <div className="tele-name ally">{d.name} <span className="num">({effectiveCost(cardId, me.mods)}⚗)</span></div>
           <div className="tele-desc">{d.desc}</div>
           <div className="tele-title legal">"{d.flavor}"</div>
           <div className="tele-hint">Click a highlighted tile to deploy. Right-click / Esc to cancel.</div>
@@ -210,10 +209,8 @@ export function TriggersPanel() {
 }
 
 export function RightPanel() {
-  const { ui, s } = useGame();
+  const { ui, me } = useGame();
   const [tab, setTab] = useState<'poker' | 'jokers' | 'intel'>('poker');
-  const prevHand = useRef(s.poker.hand.length);
-  useEffect(() => { prevHand.current = s.poker.hand.length; }, [s.poker.hand.length]);
   if (ui.compact) {
     return (
       <aside className="side right compact-side" data-testid="right-panel">
@@ -221,7 +218,7 @@ export function RightPanel() {
           <div className="tabs">
             {(['poker', 'jokers', 'intel'] as const).map((t) => (
               <button key={t} type="button" className={`tab ${tab === t ? 'on' : ''}`} onClick={() => { audio.play('click'); setTab(t); }} data-testid={`rtab-${t}`}>
-                {{ poker: `POKER (${s.poker.hand.length})`, jokers: 'JOKERS', intel: 'INTEL' }[t]}
+                {{ poker: `POKER (${me.poker.hand.length})`, jokers: 'JOKERS', intel: 'INTEL' }[t]}
               </button>
             ))}
           </div>

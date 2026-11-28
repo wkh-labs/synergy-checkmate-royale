@@ -2,11 +2,10 @@ import { useGame } from '../context';
 import { AnimatedNumber, Btn, fmtTime } from '../common';
 import { GemIcon, LogoMark, RpIcon, ShardIcon, WeatherIcon } from '../../art/Misc';
 import { WAVES, WEATHER, BLUE_EMOTES } from '../../content/world';
-import { kingEmote } from '../../sim/actions';
 import { DOUBLE_ELIXIR_AT } from '../../sim/core';
 
 export function TopBar() {
-  const { ctl, s, profile, ui } = useGame();
+  const { ctl, s, profile, ui, me, team } = useGame();
   const remaining = Math.max(0, s.duration - s.time);
   const dbl = remaining <= DOUBLE_ELIXIR_AT && s.phase === 'live';
   const waveProg = Math.min(1, s.waveIndex / WAVES.length);
@@ -14,6 +13,8 @@ export function TopBar() {
   const curWave = s.waveIndex > 0 ? WAVES[Math.min(WAVES.length, s.waveIndex) - 1] : null;
   const w = WEATHER[s.weather];
   const paused = ctl.pauses.has('manual');
+  const room = ctl.room;
+  const foe = s.players[team === 'blue' ? 'red' : 'blue'];
   return (
     <header className="topbar" data-testid="topbar">
       <div className="nav1">
@@ -32,7 +33,16 @@ export function TopBar() {
         <button type="button" className="uptime" onClick={ui.onUptimeClick} data-testid="uptime" title="Status page (internal)">
           <i className="dot" /><span>Board Status: <b>Operational</b> (<span className="num">{profile.uptime}%</span> Uptime)</span>
         </button>
-        <Btn className="sm teal" onClick={() => ctl.setPaused('manual', !paused)} testid="pause-btn" title="Pause (Esc)">
+        {room ? (
+          <button type="button" className={`net-chip ${room.status}`} onClick={() => ui.openModal('online')} data-testid="net-chip" title="Online room">
+            <i className="dot" /><span>ROOM <b className="num">{room.code || '······'}</b></span>
+            <span>{room.connected ? `vs ${room.peerName}` : room.status === 'disconnected' ? 'DISCONNECTED' : room.status === 'error' ? 'ERROR' : 'waiting…'}</span>
+            {room.connected && <span className="num">{room.rtt}ms</span>}
+          </button>
+        ) : (
+          <Btn className="sm mustard" onClick={() => ui.openModal('online')} testid="online-btn" badge><span className="ico">🌐</span>ONLINE PLAY</Btn>
+        )}
+        <Btn className="sm teal" disabled={ctl.inOnlineMatch} onClick={() => ctl.setPaused('manual', !paused)} testid="pause-btn" title={ctl.inOnlineMatch ? 'Online matches cannot be paused' : 'Pause (Esc)'}>
           <span className="ico">{paused ? '▶' : '❚❚'}</span>{paused ? 'RESUME' : 'PAUSE'}
         </Btn>
         <Btn className="sm" onClick={() => ui.openModal('settings')} testid="settings-btn"><span className="ico">⚙</span>Settings</Btn>
@@ -56,15 +66,15 @@ export function TopBar() {
           </div>
         </div>
         <div className="emote-box">
-          <Btn className="mustard sm" onClick={() => ctl.act((st) => kingEmote(st, BLUE_EMOTES[Math.floor(Math.random() * BLUE_EMOTES.length)]))} disabled={s.emoteCd > 0} testid="emote-btn" sound={null}>
+          <Btn className="mustard sm" onClick={() => void ui.run('kingEmote', BLUE_EMOTES[Math.floor(Math.random() * BLUE_EMOTES.length)])} disabled={me.emoteCd > 0} testid="emote-btn" sound={null}>
             <span className="ico">👑</span>HEE HEE HEE HAW
           </Btn>
-          <div className="sub">{s.redEmote && s.time - s.redEmote.at < 4 ? <>Red King: <i>"{s.redEmote.text}"</i></> : 'King Emote Relations: Nominal'}</div>
+          <div className="sub">{(() => { const oe = s.players[team === 'blue' ? 'red' : 'blue'].emote; return oe && s.time - oe.at < 4 ? <>{s.mode === 'pvp' ? s.players[team === 'blue' ? 'red' : 'blue'].name : 'Red King'}: <i>"{oe.text}"</i></> : 'King Emote Relations: Nominal'; })()}</div>
         </div>
         <span className="flex1" />
         <div className="kings">
-          <div className="k red"><span className="lbl">RED KING</span><span className="num">{Math.ceil(s.towers.red.hp)}</span></div>
-          <div className="k blue"><span className="lbl">BLUE KING</span><span className="num">{Math.ceil(s.towers.blue.hp)}</span></div>
+          <div className="k red" title={s.mode === 'pvp' ? foe.name : 'Red King'}><span className="lbl">{s.mode === 'pvp' ? 'THEIR KING' : 'RED KING'}</span><span className="num">{Math.ceil(s.towers[team === 'blue' ? 'red' : 'blue'].hp)}</span></div>
+          <div className="k blue"><span className="lbl">{s.mode === 'pvp' ? 'YOUR KING' : 'BLUE KING'}</span><span className="num">{Math.ceil(s.towers[team].hp)}</span></div>
         </div>
         <div className="wallet" data-testid="wallet">
           <div className="cur" title="Synergy Gems"><GemIcon /><AnimatedNumber value={profile.gems} /><span className="lbl">GEMS</span></div>

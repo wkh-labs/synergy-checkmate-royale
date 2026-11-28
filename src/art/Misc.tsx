@@ -114,13 +114,13 @@ export function MineIcon({ size = 100 }: { size?: number | string }) {
     </svg>
   );
 }
-export function FlagIcon({ size = 100 }: { size?: number | string }) {
+export function FlagIcon({ size = 100, foe = false }: { size?: number | string; foe?: boolean }) {
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
       <rect x="28" y="78" width="44" height="8" fill="#111" />
       <rect x="38" y="70" width="24" height="9" fill="#111" />
       <rect x="48" y="18" width="6" height="56" fill="#111" />
-      <path d="M54 18 L22 32 L54 46 Z" fill="#E01E1E" stroke="#7A0000" strokeWidth="2" />
+      <path d="M54 18 L22 32 L54 46 Z" fill={foe ? '#14284B' : '#E01E1E'} stroke={foe ? '#000' : '#7A0000'} strokeWidth="2" />{foe && <text x="38" y="36" textAnchor="middle" fontSize="11" fontWeight="900" fontFamily="Arial" fill="#E0A800">!</text>}
     </svg>
   );
 }

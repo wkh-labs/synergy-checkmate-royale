@@ -22,6 +22,15 @@ npm run preview    # serve dist/
 | UI | `src/ui/` | `controller.ts` drives the sim from `requestAnimationFrame` (accumulator) and drains sim events; React renders with CSS transitions for smooth motion. |
 | Styles | `src/styles/` | Design tokens first (`tokens.css`), then base/layout/board/panels/modals. |
 
+## Online play (2 players)
+Peer-to-peer over WebRTC (PeerJS). The public PeerJS broker only introduces the two browsers; game traffic goes directly between them.
+1. Host: **🌐 ONLINE PLAY → HOST A ROOM**, optional password, share the 6-character code.
+2. Guest: **JOIN A ROOM**, enter code + password.
+3. Host: **START ONLINE MATCH**. Host = Blue (authoritative simulation), guest = Red (board shown flipped).
+
+The password is verified by the host via a salted SHA-256 proof, so it never crosses the wire. Dropped connections freeze the match until the guest
+rejoins (or the host claims a forfeit). Strict NATs/VPNs can block direct WebRTC connections (no TURN relay is configured).
+
 ## Controls
 L-click fog: reveal · R-click fog: Red Flag · click your chess piece → click a highlighted move · `1–4` or click a card → click a tile ·
 click Ocean: fishing · click IRS agent: bribe · `← →` steer / `↑` rotate / `↓` drop the Tetromino · `Esc`: cancel / pause.
@@ -29,5 +38,6 @@ The manual (📖) hints at the rest.
 
 ## QA
 * `node qa/run-qa.mjs` (dev server running): 95 end-to-end checks driving the real UI in headless Chromium.
+* `node qa/run-online-qa.mjs` (dev server running): 36 two-browser checks over real WebRTC — rooms, passwords, play, disconnect/reconnect, results, rematch, forfeit.
 * `npx esbuild qa/sim-smoke.ts --bundle --platform=node --outfile=/tmp/smoke.cjs && node /tmp/smoke.cjs`: full bot-played matches checking invariants (no NaN, no tile overlaps, elixir bounds).
 * `VP=1280x720 QA_OUT=/tmp node qa/modals-small.mjs`: screenshots of the board and every modal at a given viewport.

@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../context';
 import { Btn, Panel, Sparkline } from '../common';
 import { FrogArt } from '../../art/Misc';
-import { buyStock, feedFrog, objection, sellStock, submitFrogTicket } from '../../sim/actions';
 import type { Ticker } from '../../sim/types';
 import { audio } from '../../audio/audio';
 
 export function StocksPanel() {
-  const { ctl, s, ui } = useGame();
+  const { s, ui, me } = useGame();
   const tickers: Ticker[] = ['PEACOIN', 'WHALE', 'BRAINZ'];
   return (
     <Panel title="Live Stock Exchange" pill="(BETA)" className="stocks" testid="stocks"
@@ -18,6 +17,7 @@ export function StocksPanel() {
         const crash = t === 'PEACOIN' && ch <= -20;
         const prev = st.history[st.history.length - 2] ?? st.price;
         const up = st.price >= prev;
+        const h = me.holdings[t];
         return (
           <div key={t} className={`ticker ${crash ? 'crash' : ''}`} data-testid={`ticker-${t}`}>
             <div className="trow">
@@ -27,10 +27,10 @@ export function StocksPanel() {
             </div>
             <Sparkline data={st.history} color={ch >= 0 ? '#007A87' : '#B8296B'} open={st.open} h={26} />
             <div className="trow2">
-              <span className="hold">Held: <b className="num">{st.holdings}</b>{st.holdings > 0 && <> · avg <b className="num">{(st.costBasis / st.holdings).toFixed(2)}</b></>}</span>
-              {s.mods.insiderTrading && <span className={`insider ${st.nextDir > 0 ? 'up' : 'down'}`} title="Insider forecast (totally legal)">INSIDER: {st.nextDir > 0 ? '▲' : '▼'}</span>}
-              <Btn className={`xs green ${s.elixir < st.price ? 'unaffordable' : ''}`} disabled={s.phase !== 'live'} onClick={() => { const r = ctl.act((x) => buyStock(x, t)); if (!r.ok) { ui.toast(r.reason, 'warn'); audio.play('deny'); } }} testid={`buy-${t}`}>BUY</Btn>
-              <Btn className="xs magenta" disabled={s.phase !== 'live' || st.holdings <= 0} onClick={() => { const r = ctl.act((x) => sellStock(x, t)); if (!r.ok) ui.toast(r.reason, 'warn'); }} testid={`sell-${t}`}>SELL</Btn>
+              <span className="hold">Held: <b className="num">{h.shares}</b>{h.shares > 0 && <> · avg <b className="num">{(h.costBasis / h.shares).toFixed(2)}</b></>}</span>
+              {me.mods.insiderTrading && <span className={`insider ${st.nextDir > 0 ? 'up' : 'down'}`} title="Insider forecast (totally legal)">INSIDER: {st.nextDir > 0 ? '▲' : '▼'}</span>}
+              <Btn className={`xs green ${me.elixir < st.price ? 'unaffordable' : ''}`} disabled={s.phase !== 'live'} onClick={() => void ui.run('buyStock', t)} testid={`buy-${t}`}>BUY</Btn>
+              <Btn className="xs magenta" disabled={s.phase !== 'live' || h.shares <= 0} onClick={() => void ui.run('sellStock', t)} testid={`sell-${t}`}>SELL</Btn>
             </div>
             {crash && <div className="crash-tag legal">PEACOIN −20% breach: Sunflower labor action triggered.</div>}
           </div>
@@ -41,8 +41,8 @@ export function StocksPanel() {
 }
 
 export function FrogPanel() {
-  const { ctl, s, ui } = useGame();
-  const f = s.frog;
+  const { s, ui, me } = useGame();
+  const f = me.frog;
   const [eating, setEating] = useState(false);
   const pendingToast = useRef<number | null>(null);
   useEffect(() => () => { if (pendingToast.current) ui.dismissToast(pendingToast.current); }, []); // eslint-disable-line
@@ -52,8 +52,8 @@ export function FrogPanel() {
       title: 'AMPHIBIAN SERVICES — CONFIRMATION',
       sticky: true,
       actions: [
-        { label: 'Approve', tone: 'teal', onClick: () => { const r = ctl.act((x) => feedFrog(x)); if (!r.ok) ui.toast(r.reason, 'warn'); else { setEating(true); window.setTimeout(() => setEating(false), 700); } } },
-        { label: 'Submit Ticket', onClick: () => { const r = ctl.act((x) => submitFrogTicket(x)); ui.toast(r.ok ? `Ticket ${r.msg} submitted. ETA: 10 business seconds.` : r.reason, 'legal'); } },
+        { label: 'Approve', tone: 'teal', onClick: () => { void ui.run('feedFrog').then((r) => { if (r.ok) { setEating(true); window.setTimeout(() => setEating(false), 700); } }); } },
+        { label: 'Submit Ticket', onClick: () => { void ui.run('submitFrogTicket').then((r) => { if (r.ok) ui.toast(`Ticket ${r.msg} submitted. ETA: 10 business seconds.`, 'legal'); }); } },
       ],
     });
     pendingToast.current = id;
@@ -75,11 +75,11 @@ export function FrogPanel() {
 }
 
 export function ObjectionButton() {
-  const { ctl, s, ui } = useGame();
-  const cd = s.objectionCd;
+  const { s, ui, me } = useGame();
+  const cd = me.objectionCd;
   return (
     <button type="button" className={`objection-btn ${cd > 0 ? 'cooling' : ''}`} data-testid="objection-btn" disabled={cd > 0 || s.phase !== 'live'}
-      onClick={() => { const r = ctl.act((x) => objection(x)); if (!r.ok) ui.toast(r.reason, 'warn'); }}>
+      onClick={() => void ui.run('objection')}>
       <span className="obj-t">OBJECTION!</span>
       <span className="obj-s">{cd > 0 ? <>Court recess: <b className="num">{Math.ceil(cd)}s</b></> : 'Freeze 1s · Jail strongest enemy 8s'}</span>
       {cd > 0 && <span className="obj-cd" style={{ width: `${(cd / 45) * 100}%` }} />}
@@ -129,7 +129,7 @@ export function EventLog() {
 }
 
 export function LeftPanel() {
-  const { ui, s } = useGame();
+  const { ui, s, me } = useGame();
   const [tab, setTab] = useState<'market' | 'frog' | 'log' | 'util'>('market');
   if (ui.compact) {
     return (
@@ -137,7 +137,7 @@ export function LeftPanel() {
         <div className="tabbed panel">
           <div className="tabs">
             {(['market', 'frog', 'log', 'util'] as const).map((t) => (
-              <button key={t} type="button" className={`tab ${tab === t ? 'on' : ''} ${t === 'frog' && tab !== 'frog' && s.frog.hunger < 25 ? 'alert' : ''} ${t === 'market' && tab !== 'market' && s.market.stocks.PEACOIN.price < s.market.stocks.PEACOIN.open * 0.8 ? 'alert' : ''}`} onClick={() => { audio.play('click'); setTab(t); }} data-testid={`ltab-${t}`}>{{ market: 'MARKET', frog: 'FROG', log: 'LOG', util: 'UTIL' }[t]}</button>
+              <button key={t} type="button" className={`tab ${tab === t ? 'on' : ''} ${t === 'frog' && tab !== 'frog' && me.frog.hunger < 25 ? 'alert' : ''} ${t === 'market' && tab !== 'market' && s.market.stocks.PEACOIN.price < s.market.stocks.PEACOIN.open * 0.8 ? 'alert' : ''}`} onClick={() => { audio.play('click'); setTab(t); }} data-testid={`ltab-${t}`}>{{ market: 'MARKET', frog: 'FROG', log: 'LOG', util: 'UTIL' }[t]}</button>
             ))}
           </div>
           <div className="tab-body">

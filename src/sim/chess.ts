@@ -25,7 +25,7 @@ function classify(s: MatchState, u: Unit, c: number, r: number): Cls {
     if (other.team !== u.team) return { c, r, type: 'capture', targetId: other.id };
     return 'blocked';
   }
-  if (u.team === 'blue' && tile.fog && tile.flagged) return 'blocked';
+  if (tile.fog && tile.flag === u.team) return 'blocked'; // your own Red Flags are marked hazards
   return { c, r, type: 'move' };
 }
 
@@ -69,7 +69,7 @@ export function legalMoves(s: MatchState, u: Unit): ChessMove[] {
         const d = classify(s, u, u.col + dc, u.row + fwd);
         if (d && d !== 'blocked' && (d.type === 'capture' || d.type === 'tower')) out.push(d);
       }
-      if (u.team === 'blue' && s.mods.pawnSideCapture) {
+      if (s.players[u.team].mods.pawnSideCapture) {
         for (const dc of [-1, 1]) {
           const d = classify(s, u, u.col + dc, u.row);
           if (d && d !== 'blocked' && d.type === 'capture') out.push(d);
@@ -87,9 +87,9 @@ export function legalMoves(s: MatchState, u: Unit): ChessMove[] {
     case 'R': slide(s, u, ORTHO, out); break;
     case 'Q': slide(s, u, [...ORTHO, ...DIAG], out); break;
   }
-  if (ck === 'R' && u.team === 'blue' && s.mods.quantumCastling) {
+  if (ck === 'R' && s.players[u.team].mods.quantumCastling) {
     for (const o of s.units) {
-      if (o.id !== u.id && o.team === 'blue' && o.hp > 0 && o.w === 1 && o.h === 1) out.push({ c: o.col, r: o.row, type: 'swap', targetId: o.id });
+      if (o.id !== u.id && o.team === u.team && o.hp > 0 && o.w === 1 && o.h === 1) out.push({ c: o.col, r: o.row, type: 'swap', targetId: o.id });
     }
   }
   // dedupe (tower tiles can appear twice from diagonal + forward)
@@ -104,8 +104,9 @@ export function legalMoves(s: MatchState, u: Unit): ChessMove[] {
 
 export function moveCooldown(s: MatchState, u: Unit): number {
   const def = UNIT_DEFS[u.kind];
-  if (u.team === 'red') return 3.0;
+  const pl = s.players[u.team];
+  if (pl.controller === 'ai') return 3.0;
   let cd = def.moveCd ?? 2.5;
-  if ((def.chess === 'R') && !u.promoted) cd = Math.min(cd, s.mods.rookCd);
-  return cd * s.mods.chessCdMult;
+  if ((def.chess === 'R') && !u.promoted) cd = Math.min(cd, pl.mods.rookCd);
+  return cd * pl.mods.chessCdMult;
 }
