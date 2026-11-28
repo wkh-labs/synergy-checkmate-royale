@@ -1,67 +1,94 @@
 /* ==========================================================================
-   SYNERGYCHECKERS CORP. DESIGN SYSTEM — "CONTROLLED UGLINESS" v9.4
-   Every surface in the product resolves to these tokens. Do not freelance.
+   SYNERGYCHECKERS CORP. — ARCADE CABINET DESIGN SYSTEM v9.4
+   Midnight maze walls, power-pellet yellow, ghost-coloured accents, pixel type.
    ========================================================================== */
+@import '@fontsource/press-start-2p/latin-400.css';
+@import '@fontsource/vt323/latin-400.css';
+
 :root {
-  /* Corporate palette */
-  --teal: #007A87;          /* Hospital Waiting Room Teal — headers & chrome */
-  --teal-dk: #005A64;
-  --teal-lt: #3FA3AD;
-  --beige: #EAE6DC;         /* Filing-Cabinet Beige — canvas & panels */
-  --beige-dk: #D9D3C3;
-  --beige-dkr: #C7BFAB;
-  --beige-lt: #F5F2EA;
-  --magenta: #B8296B;       /* Excel Chart Magenta — enemy telemetry & alerts */
-  --magenta-dk: #8A1C4F;
-  --mustard: #E0A800;       /* OSHA Caution Mustard — warnings, pity, gold */
-  --mustard-dk: #A87E00;
-  --navy: #14284B;          /* Corporate Navy — ALL borders & hard shadows */
-  --navy-lt: #2C4573;
-  --red: #C0141E;
-  --green: #2F9E44;
-  --ok-green: #2ECC40;
+  /* cabinet */
+  --bg: #000000;
+  --bg1: #03030F;
+  --bg2: #07072A;          /* panel fill */
+  --bg3: #0E0E3D;          /* inset fill */
+  --maze: #2121DE;         /* maze-wall blue: all panel borders */
+  --maze-lt: #5A78FF;
+  --maze-glow: rgba(54, 74, 255, .55);
+  --text: #E9ECFF;
+  --dim: #8A8FC4;
+  --dot: #FFB8AE;          /* pac-dot peach */
 
-  /* Board */
-  --sq-light: #EEEED2;
-  --sq-dark: #769656;
-  --fog: #C0C0C0;
-  --ocean: #2A8CC4;
+  /* ghost & fruit accents */
+  --yellow: #FFE600;
+  --gold: #FFB800;
+  --red: #FF2E4D;
+  --pink: #FFB8FF;
+  --hot: #FF4FD8;
+  --cyan: #00F0FF;
+  --orange: #FF8A1F;
+  --green: #3DFF6E;
+  --lime: #B6FF3D;
+  --purple: #A24BFF;
+  --ok-green: #3DFF6E;
 
-  /* Lines & shadows */
-  --border: 2px solid var(--navy);
-  --shadow: 4px 4px 0px rgba(20, 40, 75, 0.35);
-  --shadow-sm: 2px 2px 0px rgba(20, 40, 75, 0.35);
-  --shadow-in: inset 2px 2px 0 rgba(20, 40, 75, 0.18);
+  /* legacy token names (kept so every component resolves to the arcade palette) */
+  --teal: var(--cyan);
+  --teal-dk: #00A8C0;
+  --teal-lt: #7FF7FF;
+  --beige: var(--bg2);
+  --beige-dk: var(--bg1);
+  --beige-dkr: #1A1A55;
+  --beige-lt: var(--bg3);
+  --magenta: var(--hot);
+  --magenta-dk: #B0208F;
+  --mustard: var(--yellow);
+  --mustard-dk: #C8A000;
+  --navy: var(--maze);
+  --navy-lt: var(--dim);
 
-  /* Cursed typography */
-  --font-ui: Arial, "Segoe UI", Helvetica, sans-serif;
-  --font-num: "Times New Roman", Times, "Liberation Serif", serif;
-  --font-legal: "Comic Sans MS", "Comic Sans", "Comic Neue", "Chalkboard SE", cursive;
+  /* board */
+  --sq-a: #000000;
+  --sq-b: #06061F;
+  --fog: #0A0A30;
+  --ocean: #0B3CC8;
 
-  /* Web 2.0 gloss */
-  --gloss: linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.18) 49%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.06) 100%);
+  /* lines & light */
+  --border: 2px solid var(--maze);
+  --wall: 3px double var(--maze);
+  --shadow: 0 0 10px var(--maze-glow), inset 0 0 8px rgba(33, 33, 222, .25);
+  --shadow-sm: 0 0 6px var(--maze-glow);
+  --shadow-in: inset 0 0 0 1px rgba(90, 120, 255, .35);
+  --gloss: linear-gradient(transparent, transparent);
 
-  /* Layout (overridden in compact mode) */
-  --top-h: 84px;
-  --bottom-h: 152px;
+  /* pixel type */
+  --font-px: "Press Start 2P", "Courier New", monospace;
+  --font-ui: var(--font-px);
+  --font-body: "VT323", "Courier New", monospace;
+  --font-num: "VT323", "Courier New", monospace;
+  --font-legal: "VT323", "Courier New", monospace;
+
+  /* layout */
+  --top-h: 86px;
+  --bottom-h: 156px;
   --footer-h: 22px;
-  --left-w: 300px;
-  --right-w: 360px;
-  --gap: 6px;
+  --left-w: 304px;
+  --right-w: 364px;
+  --gap: 8px;
   --tile: 64px;
+  --px-step: steps(2, jump-none);
 }
 
 .compact {
-  --top-h: 76px;
-  --bottom-h: 132px;
+  --top-h: 78px;
+  --bottom-h: 136px;
   --footer-h: 20px;
-  --left-w: 262px;
-  --right-w: 300px;
-  --gap: 5px;
+  --left-w: 266px;
+  --right-w: 304px;
+  --gap: 6px;
 }
 .tiny {
-  --top-h: 72px;
-  --bottom-h: 124px;
-  --left-w: 244px;
-  --right-w: 284px;
+  --top-h: 74px;
+  --bottom-h: 128px;
+  --left-w: 248px;
+  --right-w: 288px;
 }

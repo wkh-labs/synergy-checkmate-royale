@@ -29,7 +29,7 @@ interface Props {
   shakeOrigin: { x: number; y: number };
 }
 
-const NUM_COLORS = ['', '#1C3FD4', '#2F7D32', '#C0141E', '#14284B', '#7A1544', '#007A87', '#111', '#555'];
+const NUM_COLORS = ['', '#00F0FF', '#3DFF6E', '#FF2E4D', '#FFB8FF', '#FF8A1F', '#FFE600', '#FFFFFF', '#9AA3B5'];
 
 export const Board = memo(function Board(p: Props) {
   const { s, tile, team: me } = p;
@@ -101,6 +101,7 @@ export const Board = memo(function Board(p: Props) {
           {t.fog && t.flag && <span className={`flag ${t.flag === me ? 'own' : 'foe'}`}><FlagIcon size="70%" foe={t.flag !== me} /></span>}
           {t.fog && !t.flag && t.mine && s.players[me].mods.xray && <span className="xray"><MineIcon size="62%" /></span>}
           {t.kind === 'crater' && <span className="crater-mark" />}
+          {!t.fog && t.kind === 'grass' && t.number === 0 && !tower && <span className="pacdot" />}
           {r === ROWS - 1 && <span className="coord f">{'abcdefgh'[c]}</span>}
           {c === 0 && <span className="coord rk">{ROWS - r}</span>}
         </div>,
@@ -192,7 +193,8 @@ export const Board = memo(function Board(p: Props) {
         {s.phase === 'countdown' && (
           <div className="ov countdown">
             <div className="cd-card">
-              <div className="cd-h">SYNERGY COMMENCES IN</div>
+              <div className="cd-h">{s.mode === 'pvp' ? (me === 'blue' ? 'PLAYER ONE' : 'PLAYER TWO') : 'PLAYER ONE'}</div>
+              <div className="cd-ready">READY!</div>
               <div className="cd-n num">{Math.max(1, Math.ceil(s.countdown))}</div>
               <div className="legal cd-f">By participating you agree to the Terms of Synergy (400 pages).</div>
             </div>

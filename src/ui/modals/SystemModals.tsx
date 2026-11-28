@@ -12,7 +12,7 @@ import { POPUP_ADS } from '../../content/monetization';
 export function SettingsModal({ onClose, onReset }: { onClose: () => void; onReset: () => void }) {
   const { profile } = useGame();
   const st = profile.settings;
-  const row = (k: 'sfx' | 'music' | 'shake' | 'reducedMotion', label: string, desc: string) => (
+  const row = (k: 'sfx' | 'music' | 'shake' | 'reducedMotion' | 'crt', label: string, desc: string) => (
     <div className="set-row">
       <div><b>{label}</b><div className="legal">{desc}</div></div>
       <button type="button" className={`toggle ${st[k] ? 'on' : ''}`} aria-pressed={st[k]} data-testid={`set-${k}`} onClick={() => { setSetting(k, !st[k]); audio.play('click'); }} />
@@ -23,9 +23,10 @@ export function SettingsModal({ onClose, onReset }: { onClose: () => void; onRes
       footer={<Btn className="magenta" onClick={onReset} testid="open-reset">Reset Progress…</Btn>}>
       <div className="settings">
         {row('sfx', 'Sound Effects', 'Procedurally synthesized. No audio files were harmed.')}
-        {row('music', 'Music / Ambience', 'Licensed elevator music (bossa nova, indefinite loop).')}
+        {row('music', 'Music / Ambience', 'Chiptune theme: "Quarterly Earnings (8-bit Mix)".')}
         {row('shake', 'Screen Shake', 'Localized board shake on whale landings and explosions.')}
         {row('reducedMotion', 'Reduced Motion', 'Minimizes animation. Synergy remains at full intensity.')}
+        {row('crt', 'CRT Scanlines', 'Authentic 1981 cathode-ray ambience. Eyesight not included.')}
         <div className="set-row">
           <div><b>Master Volume</b><div className="legal">Approved range: 0–100%.</div></div>
           <input type="range" min={0} max={1} step={0.05} value={st.volume} onChange={(e) => setSetting('volume', Number(e.target.value))} className="range" aria-label="Volume" />

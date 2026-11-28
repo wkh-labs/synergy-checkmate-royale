@@ -17,6 +17,7 @@ async function newPlayer(label) {
   page.on('console', (m) => { if (m.type() === 'error' && !/peerjs|WebSocket|ERR_/i.test(m.text())) errors.push(`${label} console: ${m.text()}`); });
   await page.goto(URL);
   await page.waitForFunction(() => window.__SCR);
+  await page.locator('[data-testid=title-1p]').click();
   return { ctx, page, S: (fn, a) => page.evaluate(fn, a) };
 }
 async function tileClick(p, c, r) {

@@ -16,6 +16,7 @@ import { TechTreeModal } from './ui/modals/TechTreeModal';
 import { GachaModal } from './ui/modals/GachaModal';
 import { BattlePassModal, StoreModal } from './ui/modals/StoreModal';
 import { OnlineModal, NetBanner } from './ui/modals/OnlineModal';
+import { TitleScreen } from './ui/TitleScreen';
 import { POPUP_ADS } from './content/monetization';
 import { UNIT_DEFS } from './content/units';
 import { CARD_DEFS } from './content/cards';
@@ -63,6 +64,7 @@ export default function App() {
   const [ads, setAds] = useState<{ id: number; ad: (typeof POPUP_ADS)[number] }[]>([]);
   const [hovered, setHovered] = useState<{ kind: string; id: number } | null>(null);
   const [shake, setShake] = useState({ key: 0, power: 0, x: 4, y: 5 });
+  const [title, setTitle] = useState(true);
   const timers = useRef(new Set<number>());
   const seq = useRef(1);
   const later = useCallback((fn: () => void, ms: number) => {
@@ -111,6 +113,7 @@ export default function App() {
   useEffect(() => { ctl.setPaused('fishing', fishing); }, [fishing, ctl]);
   useEffect(() => { ctl.setPaused('ad', fakeAd !== null); }, [fakeAd, ctl]);
   useEffect(() => { ctl.setPaused('bsod', bsod); }, [bsod, ctl]);
+  useEffect(() => { ctl.setPaused('title', title); }, [title, ctl]);
 
   // toasts -------------------------------------------------------------------
   const dismissToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
@@ -255,7 +258,7 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       const tgt = e.target as HTMLElement;
       if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.tagName === 'SELECT')) return;
-      if (fishing || bsod) return;
+      if (fishing || bsod || title) return;
       if (e.key === 'Escape') {
         if (modal) return; // modal handles its own Escape
         if (selectedCard !== null) { setSelectedCard(null); return; }
@@ -291,7 +294,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ctl, modal, fishing, bsod, selectedCard, selectedUnit, selectCard, toast, later, run]);
+  }, [ctl, modal, fishing, bsod, title, selectedCard, selectedUnit, selectCard, toast, later, run]);
 
   const ui: UiApi = useMemo(() => ({
     openModal: (m) => { audio.play('click'); setModal(m); },
@@ -301,6 +304,7 @@ export default function App() {
 
   const cosmetics = { sunglasses: ceoMode, hat: profile.cosmetics.ceoHat, tie: profile.cosmetics.goldenTie, lanyard: profile.cosmetics.lanyard, monocle: profile.cosmetics.monocle };
   const rootCls = ['app', vp.compact ? 'compact' : '', vp.tiny ? 'tiny' : '', profile.settings.reducedMotion ? 'reduced' : '', ceoMode ? 'ceo' : ''].join(' ');
+  const startSolo = () => { audio.unlocked = true; audio.ensure(); audio.play('start'); setTitle(false); };
   const closeModal = () => setModal(null);
   const localResult = ctl.localResult;
   const canRematch = ctl.role !== 'guest';
@@ -384,6 +388,8 @@ export default function App() {
           else { const r = claimHourly(true); toast(r.ok ? r.msg : r.reason, r.ok ? 'good' : 'warn'); if (r.ok) audio.play('cash'); }
         }} />}
         {bsod && <Bsod />}
+        {title && <TitleScreen hiScore={profile.gems} onSolo={startSolo} onOnline={() => { startSolo(); setModal('online'); }} onManual={() => { startSolo(); setModal('manual'); }} />}
+        {profile.settings.crt && <div className="crt" aria-hidden />}
       </div>
     </GameCtx.Provider>
   );

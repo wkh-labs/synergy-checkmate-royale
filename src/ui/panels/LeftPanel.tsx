@@ -25,7 +25,7 @@ export function StocksPanel() {
               <span className={`px num ${up ? 'up' : 'down'}`}>{st.price.toFixed(2)}<small>⚗</small></span>
               <span className={`chg num ${ch >= 0 ? 'up' : 'down'}`}>{ch >= 0 ? '▲' : '▼'}{Math.abs(ch).toFixed(1).padStart(4, ' ')}%</span>
             </div>
-            <Sparkline data={st.history} color={ch >= 0 ? '#007A87' : '#B8296B'} open={st.open} h={26} />
+            <Sparkline data={st.history} color={ch >= 0 ? '#3DFF6E' : '#FF2E4D'} open={st.open} h={26} />
             <div className="trow2">
               <span className="hold">Held: <b className="num">{h.shares}</b>{h.shares > 0 && <> · avg <b className="num">{(h.costBasis / h.shares).toFixed(2)}</b></>}</span>
               {me.mods.insiderTrading && <span className={`insider ${st.nextDir > 0 ? 'up' : 'down'}`} title="Insider forecast (totally legal)">INSIDER: {st.nextDir > 0 ? '▲' : '▼'}</span>}

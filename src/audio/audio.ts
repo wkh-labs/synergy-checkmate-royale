@@ -40,7 +40,7 @@ class Synth {
   private applyMusic() {
     if (!this.ctx) return;
     if (this.musicOn && this.musicTimer == null) {
-      this.musicTimer = window.setInterval(() => this.musicTick(), 450);
+      this.musicTimer = window.setInterval(() => this.musicTick(), 210);
     } else if (!this.musicOn && this.musicTimer != null) {
       clearInterval(this.musicTimer); this.musicTimer = null;
     }
@@ -55,13 +55,18 @@ class Synth {
 
   private musicTick() {
     if (!this.ctx || !this.musicBus || this.ctx.state !== 'running') return;
-    // I–vi–IV–V in C, bossa-ish arpeggio: the sound of a waiting room.
-    const chords = [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]];
-    const ch = chords[Math.floor(this.musicStep / 8) % 4];
-    const note = ch[[0, 2, 1, 3, 2, 1, 3, 2][this.musicStep % 8]];
-    this.tone(note + 12, 0.38, 'triangle', 0.22, this.musicBus);
-    if (this.musicStep % 8 === 0) { this.tone(ch[0] - 24, 1.6, 'sine', 0.5, this.musicBus); for (const c of ch) this.tone(c, 1.7, 'sine', 0.08, this.musicBus); }
-    if (this.musicStep % 2 === 1) this.noise(0.03, 6000, 0.05, this.musicBus);
+    // Chiptune loop "Quarterly Earnings (8-bit Mix)": Am–F–C–G, square arpeggio lead,
+    // triangle bass on the beat, noise hats on the off-beats.
+    const chords = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
+    const bar = Math.floor(this.musicStep / 16) % 4;
+    const ch = chords[bar];
+    const i = this.musicStep % 16;
+    const arp = [0, 1, 2, 1, 0, 1, 2, 3, 0, 1, 2, 1, 2, 1, 0, 3][i];
+    const note = arp === 3 ? ch[0] + 12 : ch[arp];
+    this.tone(note + 12, 0.16, 'square', 0.07, this.musicBus);
+    if (i % 4 === 0) this.tone(ch[0] - 12, 0.38, 'triangle', 0.4, this.musicBus);
+    if (i % 4 === 2) this.noise(0.025, 7000, 0.06, this.musicBus, 'highpass');
+    if (i === 14 && bar === 3) this.tone(ch[2] + 24, 0.2, 'square', 0.05, this.musicBus);
     this.musicStep++;
   }
 
@@ -123,7 +128,7 @@ class Synth {
       case 'chomp': this.noise(0.06, 900, 0.18 * v, undefined, 'bandpass'); break;
       case 'bite': this.tone(70, 0.04, 'square', 0.06 * v); break;
       case 'laser': this.tone(100, 0.35, 'sawtooth', 0.12 * v, undefined, 60); break;
-      case 'reveal': this.tone(79, 0.04, 'sine', 0.1 * v); break;
+      case 'reveal': this.tone(70, 0.06, 'square', 0.07 * v, undefined, 64); this.tone(64, 0.06, 'square', 0.07 * v, undefined, 70, 0.07); break; // waka-waka
       case 'flag': this.tone(74, 0.06, 'triangle', 0.14 * v); this.tone(81, 0.08, 'triangle', 0.12 * v, undefined, undefined, 0.05); break;
       case 'card': this.noise(0.05, 4000, 0.12 * v, undefined, 'highpass'); break;
       case 'chip': this.tone(88, 0.06, 'square', 0.08 * v); break;

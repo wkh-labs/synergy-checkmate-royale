@@ -19,14 +19,14 @@ function Diagram({ kind }: { kind: NonNullable<ManualSection['diagram']> }) {
         {Array.from({ length: 80 }, (_, i) => {
           const c = i % 8, r = Math.floor(i / 8);
           const fog = r >= 2 && r <= 7;
-          return <rect key={i} x={c * 30} y={r * 30} width="30" height="30" fill={fog ? '#C0C0C0' : (c + r) % 2 ? '#769656' : '#EEEED2'} stroke={fog ? '#808080' : 'none'} />;
+          return <rect key={i} x={c * 30} y={r * 30} width="30" height="30" fill={fog ? '#00000A' : (c + r) % 2 ? '#06061F' : '#000'} stroke={fog ? '#2121DE' : 'none'} strokeWidth={fog ? 2 : 0} />;
         })}
-        <rect x="90" y="0" width="60" height="60" fill="#B8296B" stroke="#14284B" strokeWidth="3" /><text x="120" y="35" textAnchor="middle" fontWeight="900" fontSize="12" fill="#fff">RED KING</text>
-        <rect x="90" y="240" width="60" height="60" fill="#007A87" stroke="#14284B" strokeWidth="3" /><text x="120" y="275" textAnchor="middle" fontWeight="900" fontSize="12" fill="#fff">BLUE KING</text>
-        <text x="120" y="150" textAnchor="middle" fontWeight="900" fontSize="13" fill="#14284B">MINESWEEPER FOG</text>
-        <text x="120" y="166" textAnchor="middle" fontSize="10" fill="#14284B">(ranks 3–8, ~14 mines)</text>
+        <rect x="90" y="0" width="60" height="60" fill="#3A0A1E" stroke="#FF2E4D" strokeWidth="3" /><text x="120" y="35" textAnchor="middle" fontWeight="900" fontSize="12" fill="#fff">RED KING</text>
+        <rect x="90" y="240" width="60" height="60" fill="#002A3A" stroke="#00F0FF" strokeWidth="3" /><text x="120" y="275" textAnchor="middle" fontWeight="900" fontSize="12" fill="#fff">BLUE KING</text>
+        <text x="120" y="150" textAnchor="middle" fontWeight="900" fontSize="13" fill="#FFE600">MINESWEEPER FOG</text>
+        <text x="120" y="166" textAnchor="middle" fontSize="10" fill="#FFB8AE">(ranks 3–8, ~14 mines)</text>
         <rect x="0" y="150" width="240" height="150" fill="none" stroke="#E0A800" strokeWidth="3" strokeDasharray="6 4" />
-        <text x="6" y="296" fontSize="9" fontWeight="700" fill="#14284B">your deploy zone: ranks 1–5</text>
+        <text x="6" y="296" fontSize="9" fontWeight="700" fill="#00F0FF">your deploy zone: ranks 1–5</text>
       </svg>
     );
   }

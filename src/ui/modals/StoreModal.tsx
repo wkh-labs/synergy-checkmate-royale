@@ -5,6 +5,8 @@ import { useGame } from '../context';
 import { BATTLE_PASS, BP_XP_PER_LEVEL, STORE_ITEMS, type StoreItem } from '../../content/monetization';
 import { bpLevel, claimBP, purchase } from '../../meta/economy';
 import { GemIcon, ShardIcon, RpIcon } from '../../art/Misc';
+import { PixelSprite, WhaleArt } from '../../art/UnitArt';
+import { iconSprite, towerSprite } from '../../art/sprites';
 import { audio } from '../../audio/audio';
 
 function Receipt({ item, onClose }: { item: StoreItem; onClose: () => void }) {
@@ -74,18 +76,10 @@ export function StoreModal({ onClose }: { onClose: () => void }) {
 }
 
 function SkuArt({ id }: { id: StoreItem['id'] }) {
-  const gemStack = (n: number) => Array.from({ length: n }, (_, i) => <g key={i} transform={`translate(${20 + (i % 4) * 22} ${46 - Math.floor(i / 4) * 14})`}><path d="M6 3 H18 L22 9 L12 22 L2 9 Z" fill="#B8296B" stroke="#14284B" strokeWidth="1.6" /></g>);
-  return (
-    <svg viewBox="0 0 120 80" width="100%" height="100%" aria-hidden>
-      <rect width="120" height="80" fill={id === 'company' ? '#FFF3C4' : id === 'removeAds' ? '#F3C6DA' : '#E3F2F4'} />
-      {id === 'starter' && gemStack(3)}
-      {id === 'whalePack' && <g><path d="M14 44 Q24 18 62 18 Q92 18 100 34 L114 22 Q118 30 112 42 Q118 54 114 60 L100 48 Q92 68 60 68 Q24 68 14 44 Z" fill="#2A5DA8" stroke="#14284B" strokeWidth="2.5" /><circle cx="32" cy="38" r="3" fill="#fff" /><text x="60" y="50" textAnchor="middle" fontWeight="900" fontFamily="Arial" fontSize="14" fill="#fff">$$$</text></g>}
-      {id === 'company' && <g><rect x="38" y="14" width="44" height="40" fill="#F2C230" stroke="#14284B" strokeWidth="2.5" /><rect x="26" y="50" width="68" height="10" rx="4" fill="#F2C230" stroke="#14284B" strokeWidth="2.5" /><rect x="38" y="42" width="44" height="7" fill="#14284B" /><text x="60" y="35" textAnchor="middle" fontWeight="900" fontFamily="Arial" fontSize="12" fill="#14284B">CEO</text></g>}
-      {id === 'execPass' && <g><rect x="30" y="12" width="60" height="56" rx="6" fill="#14284B" stroke="#E0A800" strokeWidth="3" /><text x="60" y="38" textAnchor="middle" fontWeight="900" fontFamily="Arial" fontSize="11" fill="#E0A800">EXECUTIVE</text><text x="60" y="54" textAnchor="middle" fontWeight="900" fontFamily="Arial" fontSize="11" fill="#fff">PASS</text></g>}
-      {id === 'removeAds' && <g><rect x="22" y="14" width="76" height="50" fill="#fff" stroke="#14284B" strokeWidth="2.5" /><text x="60" y="44" textAnchor="middle" fontWeight="900" fontFamily="Arial" fontSize="16" fill="#B8296B">AD</text><path d="M18 70 L102 10" stroke="#C0141E" strokeWidth="6" /><text x="96" y="76" fontWeight="900" fontFamily="Arial" fontSize="10" fill="#14284B">×3</text></g>}
-      {id === 'fakeAd' && <g><rect x="22" y="12" width="76" height="50" rx="4" fill="#14284B" /><path d="M52 26 L74 37 L52 48 Z" fill="#E0A800" /><text x="60" y="74" textAnchor="middle" fontWeight="900" fontFamily="Arial" fontSize="10" fill="#14284B">3s → +3⚗</text></g>}
-    </svg>
-  );
+  if (id === 'whalePack') return <div style={{ width: 128, height: 64 }}><WhaleArt team="blue" /></div>;
+  if (id === 'company') return <div style={{ width: 72, height: 72 }}><PixelSprite sprite={towerSprite('blue', { hat: true, sunglasses: true, tie: true })} /></div>;
+  const icon = { starter: 'gem', execPass: 'star', removeAds: 'mine', fakeAd: 'coin' }[id as 'starter'] ?? 'gem';
+  return <span className="px-icon" style={{ width: 64, height: 64 }}><PixelSprite sprite={iconSprite(icon)} /></span>;
 }
 
 export function BattlePassModal({ onClose }: { onClose: () => void }) {

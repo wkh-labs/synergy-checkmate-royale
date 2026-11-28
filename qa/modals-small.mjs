@@ -5,6 +5,7 @@ const b = await chromium.launch();
 const page = await b.newPage({ viewport: { width: w, height: h } });
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto('http://localhost:5178/');
+await page.locator('[data-testid=title-1p]').click();
 await page.waitForFunction(() => window.__SCR && window.__SCR.ctl.s.phase === 'live');
 const tag = `${w}x${h}`;
 const shot = async (n) => { await page.waitForTimeout(250); await page.screenshot({ path: `${OUT}/${tag}-${n}.png` }); };

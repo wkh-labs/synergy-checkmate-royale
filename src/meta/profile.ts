@@ -9,7 +9,7 @@ import { TECH } from '../content/tech';
 export const SAVE_KEY = 'synergy-checkmate-royale/profile';
 export const SAVE_VERSION = 3;
 
-export interface Settings { sfx: boolean; music: boolean; shake: boolean; reducedMotion: boolean; volume: number }
+export interface Settings { sfx: boolean; music: boolean; shake: boolean; reducedMotion: boolean; crt: boolean; volume: number }
 
 export interface Profile {
   gems: number;
@@ -42,7 +42,7 @@ export function defaultProfile(): Profile {
     hourlyLast: 0, perSecondLast: 0, perMinuteLast: 0,
     cosmetics: { ceoHat: false, lanyard: false, goldenTie: false, monocle: false },
     titles: ['Intern'], adsRemoved: false, purchases: {},
-    settings: { sfx: true, music: true, shake: true, reducedMotion: false, volume: 0.6 },
+    settings: { sfx: true, music: true, shake: true, reducedMotion: false, crt: true, volume: 0.6 },
     record: { matches: 0, wins: 0, losses: 0, draws: 0 },
     uptime: '99.98',
   };
@@ -88,7 +88,7 @@ export function sanitize(raw: unknown): Profile {
     purchases: r.purchases && typeof r.purchases === 'object' ? Object.fromEntries(Object.entries(r.purchases).map(([k, v]) => [k, n(v)])) : {},
     settings: {
       sfx: b(r.settings?.sfx, true), music: b(r.settings?.music, true), shake: b(r.settings?.shake, true),
-      reducedMotion: b(r.settings?.reducedMotion, false), volume: n(r.settings?.volume, 0.6, 0, 1),
+      reducedMotion: b(r.settings?.reducedMotion, false), crt: b(r.settings?.crt, true), volume: n(r.settings?.volume, 0.6, 0, 1),
     },
     record: { matches: n(r.record?.matches), wins: n(r.record?.wins), losses: n(r.record?.losses), draws: n(r.record?.draws) },
     uptime: r.uptime === '99.99' ? '99.99' : '99.98',

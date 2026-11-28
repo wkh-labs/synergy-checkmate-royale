@@ -30,6 +30,8 @@ async function clearBoard() {
 await page.goto('http://localhost:5178/');
 await page.evaluate(() => localStorage.clear());
 await page.reload();
+check('Arcade title screen shows on boot', await page.locator('[data-testid=title-screen]').count() === 1);
+await page.locator('[data-testid=title-1p]').click();
 await page.waitForFunction(() => window.__SCR && window.__SCR.ctl.s.phase === 'live', null, { timeout: 8000 });
 check('Match goes live after countdown', true);
 await page.mouse.click(5, 300); // user gesture → audio unlock
@@ -468,6 +470,7 @@ await page.locator('[data-testid=rematch-btn]').click();
 const before2 = await S(() => { window.__SCR.profileStore.flush(); const p = window.__SCR.profileStore.get(); return { gems: p.gems, tech: p.tech.length, coll: Object.keys(p.collection).length, hat: p.cosmetics.ceoHat }; });
 await page.reload();
 await page.waitForFunction(() => window.__SCR);
+await page.locator('[data-testid=title-1p]').click();
 const after2 = await S(() => { const p = window.__SCR.profileStore.get(); return { gems: p.gems, tech: p.tech.length, coll: Object.keys(p.collection).length, hat: p.cosmetics.ceoHat }; });
 check('Reload persistence (gems, tech, collection, cosmetics)', JSON.stringify(before2) === JSON.stringify(after2), JSON.stringify(after2));
 async function freshPageWithSave(raw) {
@@ -476,6 +479,7 @@ async function freshPageWithSave(raw) {
   await page.addInitScript((raw) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('synergy-checkmate-royale/profile', raw); sessionStorage.setItem('seeded', '1'); } }, raw);
   await page.goto('http://localhost:5178/');
   await page.waitForFunction(() => window.__SCR);
+  await page.locator('[data-testid=title-1p]').click();
   await wait(300);
 }
 await freshPageWithSave('{"schema":"SCR-PROFILE","version":3,"data":{"gems":"NaN","rp":-50,"tech":["bogus"],"collection":{"empress":{"count":"x"}}}}');

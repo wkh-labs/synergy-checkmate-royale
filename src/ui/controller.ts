@@ -19,7 +19,7 @@ import { addCurrency, recordMatch } from '../meta/economy';
 import { ACTIONS, setLoadout, setModifiers, type ActionResult } from '../sim/actions';
 import { NetRoom, type GuestProfile, type NetMsg, type RoomStatus } from '../net/room';
 
-export type PauseReason = 'manual' | 'modal' | 'bsod' | 'fishing' | 'ad' | 'hidden' | 'net';
+export type PauseReason = 'manual' | 'modal' | 'bsod' | 'fishing' | 'ad' | 'hidden' | 'net' | 'title';
 export type NetRole = 'solo' | 'host' | 'guest';
 type UiListener = (e: OutEvent) => void;
 

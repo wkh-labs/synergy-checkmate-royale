@@ -86,20 +86,8 @@ export function PokerPanel() {
 }
 
 function JokerArt({ id }: { id: keyof typeof JOKERS }) {
-  return (
-    <svg viewBox="0 0 60 80" width="100%" height="100%" aria-hidden>
-      <rect x="2" y="2" width="56" height="76" rx="5" fill="#F5F2EA" stroke="#14284B" strokeWidth="2.5" />
-      <path d="M12 28 L20 12 L30 24 L40 12 L48 28 Z" fill={id === 'soggyBishop' ? '#007A87' : id === 'offshoreSunflower' ? '#E0A800' : '#8A5A35'} stroke="#14284B" strokeWidth="2" />
-      <circle cx="20" cy="12" r="3" fill="#B8296B" stroke="#14284B" strokeWidth="1.2" /><circle cx="40" cy="12" r="3" fill="#B8296B" stroke="#14284B" strokeWidth="1.2" />
-      <circle cx="30" cy="42" r="13" fill="#F1CFA8" stroke="#14284B" strokeWidth="2" />
-      <circle cx="25" cy="40" r="2" fill="#14284B" /><circle cx="35" cy="40" r="2" fill="#14284B" />
-      <path d="M23 47 Q30 53 37 47" stroke="#14284B" strokeWidth="2" fill="none" />
-      {id === 'soggyBishop' && <path d="M14 56 q3 6 0 8 q-3 -2 0 -8 M46 52 q3 6 0 8 q-3 -2 0 -8" fill="#00B4D8" stroke="#14284B" strokeWidth="1" />}
-      {id === 'offshoreSunflower' && <text x="30" y="70" textAnchor="middle" fontSize="9" fontFamily="Arial" fontWeight="900" fill="#14284B">$$$</text>}
-      {id === 'otterUnion' && <rect x="16" y="60" width="28" height="10" fill="#B8296B" stroke="#14284B" strokeWidth="1.5" />}
-      {id === 'otterUnion' && <text x="30" y="68" textAnchor="middle" fontSize="6" fontFamily="Arial" fontWeight="900" fill="#fff">UNION</text>}
-    </svg>
-  );
+  const kind = id === 'soggyBishop' ? 'soggyPawn' : id === 'offshoreSunflower' ? 'ceoSunflower' : 'otter';
+  return <UnitArt kind={id === 'soggyBishop' ? 'lawyerBishop' : kind} team="blue" />;
 }
 
 export function JokersPanel() {

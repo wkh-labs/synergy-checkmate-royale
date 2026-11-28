@@ -68,8 +68,8 @@ export function Sparkline({ data, w = 120, h = 30, color = '#007A87', open }: { 
   const oy = open !== undefined ? h - 2 - ((open - min) / span) * (h - 4) : null;
   return (
     <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="spark" aria-hidden>
-      {oy !== null && <line x1="0" x2={w} y1={oy} y2={oy} stroke="#14284B" strokeDasharray="3 3" strokeWidth="1" opacity=".5" />}
-      <polyline points={`0,${h} ${pts} ${w},${h}`} fill={color} opacity=".14" />
+      {oy !== null && <line x1="0" x2={w} y1={oy} y2={oy} stroke="#5A78FF" strokeDasharray="2 3" strokeWidth="1" opacity=".8" />}
+      <polyline points={`0,${h} ${pts} ${w},${h}`} fill={color} opacity=".18" />
       <polyline points={pts} fill="none" stroke={color} strokeWidth="1.8" />
     </svg>
   );
